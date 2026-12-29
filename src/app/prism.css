@@ -94,7 +94,7 @@
 .table thead th { font-weight: 500; font-size: 13px; color: var(--tw-text-muted); }
 .table tbody th { font-weight: 600; }
 .table tbody tr:last-child > * { border-bottom: 0; }
-.table.detail td { white-space: normal; }
+.table.detail :is(th, td) { white-space: normal; }
 
 .form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; }
 .form > div { display: flex; flex-direction: column; gap: 22px; }
@@ -126,10 +126,19 @@
 }
 @container (max-width: 520px) { .tiles { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
 
-
-/* Page buttons: flat, with the current page as a glass pane like the selected switch */
+/* Page buttons: flat, with the current page tinted like the Ask button */
 .pager { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
 .pager .mantine-Pagination-root > * { gap: 4px; }
 .pager .mantine-Pagination-control { font-size: 0.875rem; border: 0.5px solid transparent; border-radius: var(--tw-radius-control); background: none; color: var(--tw-text-muted); font-weight: 600; font-variant-numeric: tabular-nums; }
 .pager .mantine-Pagination-control:hover:not(:disabled) { background: var(--tw-primary-light); color: var(--tw-primary-light-text); }
-.pager .mantine-Pagination-control[data-active] { border-color: color-mix(in srgb, var(--tw-primary) 42%, transparent); background: var(--tw-thumb-paint); box-shadow: var(--tw-glass-lift); color: var(--tw-primary-light-text); }
+.pager .mantine-Pagination-control[data-active] { border-color: color-mix(in srgb, var(--tw-primary) 42%, transparent); background: var(--tw-glass-gloss), color-mix(in srgb, var(--tw-primary) 24%, var(--tw-surface)); box-shadow: var(--tw-glass-lift); color: color-mix(in srgb, var(--tw-primary) var(--tw-glass-control-ink), var(--tw-text)); }
+
+/* The header stays in place: a full-width pane of frosted glass that the page scrolls under */
+html { scroll-padding-top: 76px; } /* anything scrolled into view stops below the header */
+.top { position: sticky; top: 0; z-index: 100; margin: -20px calc(50% - 50cqi) -8px; padding: 14px calc(50cqi - 50%); border-bottom: 0.5px solid color-mix(in srgb, var(--tw-primary) 22%, transparent); background: var(--tw-surface); }
+@container (max-width: 760px) { .top { margin-top: -14px; padding-block: 10px; } }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .top { background: color-mix(in srgb, var(--tw-surface) 55%, transparent); -webkit-backdrop-filter: blur(12px) saturate(1.6); backdrop-filter: blur(12px) saturate(1.6); }
+  .page .top button { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; } /* never nest a blur inside another */
+}
+@media (prefers-reduced-transparency: reduce) { .top { background: var(--tw-surface); -webkit-backdrop-filter: none; backdrop-filter: none; } }

@@ -75,6 +75,9 @@ assert.deepEqual([read('my 5 worst trades')?.groupBy, read('my 5 worst trades')?
 assert.deepEqual([read('trim alpha by 25% into BBB')?.action, read('trim alpha by 25% into BBB')?.percent, read('trim alpha by 25% into BBB')?.into], ['reduce', 25, 'BBB']);
 assert.equal(read('in AUD', START.pf)?.currency, 'AUD');
 assert.equal(read('by year', START.cl)?.groupBy, 'year');
+assert.deepEqual([read('profit by year')?.source, read('profit by year')?.groupBy], ['trades', 'year']);
+assert.equal(read('my unrealised profit')?.source, 'holdings');
+assert.equal(read('my realised profit')?.source, 'trades');
 assert.equal(read('sing me a song'), null);
 
 console.log(`All checks passed, ${views.toLocaleString('en-GB')} view combinations drawn.`);

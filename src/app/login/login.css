@@ -1,0 +1,34 @@
+/* Sign-in page: a glass card in front of a large prism, with light passing through it. Colours come only from tokens.css. */
+.door { position: relative; isolation: isolate; min-height: 100dvh; padding: 24px 16px; display: grid; place-items: center; overflow: hidden; font-size: 15px; line-height: 1.5; }
+.door :where(h1, p) { margin: 0; }
+.door h1 { font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.01em; }
+.door form { display: flex; flex-direction: column; gap: 14px; }
+.door-art { position: absolute; z-index: -1; bottom: 0; left: 50%; height: 100%; aspect-ratio: 16 / 10; transform: translateX(-50%); }
+.door-head { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.door-head svg { margin-bottom: 12px; }
+.door-card { width: min(400px, 100%); padding: 36px 32px 28px; display: flex; flex-direction: column; gap: 24px; border-radius: 20px; border: 0.5px solid color-mix(in srgb, var(--tw-primary) 30%, transparent); background: var(--tw-surface); box-shadow: 0 24px 60px -20px color-mix(in srgb, var(--tw-primary) 45%, transparent), inset 0 1px 0 color-mix(in srgb, var(--tw-surface) 60%, transparent); }
+@media (max-width: 420px) { .door-card { padding: 30px 22px 24px; } }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .door-card { background: color-mix(in srgb, var(--tw-surface) 58%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); }
+  .door .door-card button { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; } /* never nest a blur inside another */
+}
+@media (prefers-reduced-transparency: reduce) { .door-card { background: var(--tw-surface); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+.door .mantine-PasswordInput-input { --input-bg: color-mix(in srgb, var(--tw-surface) 78%, transparent); --input-bd: color-mix(in srgb, var(--tw-primary) 34%, transparent); --input-bd-focus: var(--tw-primary); min-height: 46px; border-width: 0.5px; border-radius: 12px; }
+.door .mantine-PasswordInput-input[data-error] { --input-bd: var(--tw-danger); }
+.door .mantine-PasswordInput-innerInput { font-size: 16px; } /* smaller text makes an iPhone zoom in */
+.door .mantine-PasswordInput-innerInput::placeholder { color: var(--tw-text-muted); opacity: 1; }
+.door .mantine-PasswordInput-visibilityToggle { color: var(--tw-text-muted); }
+.door .mantine-PasswordInput-error { margin-top: 8px; font-size: 14px; color: var(--tw-danger-light-text); }
+.door form > .mantine-Button-root { --button-radius: 12px; min-height: 46px; }
+
+/* The light arrives once, then everything rests. A wrong password gives the card a small shake. */
+@media (prefers-reduced-motion: no-preference) {
+  .door-card { animation: door-rise 500ms ease-out; }
+  .door-card.wrong { animation: door-shake 360ms ease-in-out; }
+  .beam-in { animation: door-sweep 600ms 150ms ease-in backwards; }
+  .beam-out { animation: door-sweep 900ms 700ms ease-out backwards; }
+}
+@keyframes door-rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes door-shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+@keyframes door-sweep { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }

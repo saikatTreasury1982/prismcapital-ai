@@ -7,12 +7,11 @@ import type { Row } from '@/prism/engine';
 
 const PER_PAGE = 15;
 
-export function DataTable({ columns, rows, onStock }: { columns: string[]; rows: Row[]; onStock: (ticker: string) => void }) {
-  const [page, setPage] = useState(1);
+export function DataTable({ columns, rows, page: wanted, onPage, onStock }: { columns: string[]; rows: Row[]; page: number; onPage: (page: number) => void; onStock: (ticker: string) => void }) {
   const [height, setHeight] = useState<number>();
   const phone = useMediaQuery('(max-width: 40em)');
   const box = useRef<HTMLDivElement>(null);
-  const pages = Math.ceil(rows.length / PER_PAGE), from = (page - 1) * PER_PAGE;
+  const pages = Math.ceil(rows.length / PER_PAGE), page = Math.min(wanted, Math.max(1, pages)), from = (page - 1) * PER_PAGE;
   const shown = rows.slice(from, from + PER_PAGE);
 
   // The last page is often short: keep the first page's height so the page buttons stay where they are
@@ -22,8 +21,8 @@ export function DataTable({ columns, rows, onStock }: { columns: string[]; rows:
 
   // On a phone the page buttons sit below the screen's first view: go back to the top of the table
   function turnTo(next: number) {
-    setPage(next);
-    if ((box.current?.getBoundingClientRect().top ?? 0) < 0) box.current?.scrollIntoView();
+    onPage(next);
+    if ((box.current?.getBoundingClientRect().top ?? 76) < 76) box.current?.scrollIntoView();
   }
 
   return (

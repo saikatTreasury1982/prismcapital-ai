@@ -37,8 +37,10 @@ export function readSimply(question: string, current: Spec | null, snap: Snapsho
   if (has(/exchange rate|\brates?\b|\bfx\b/) && !has(/win/)) return dataView('funding', { measure: 'rate', ...part, ticker: null, currency: 'AUD' });
   if (has(/deposit|withdr|cash|funded|put in|funding/)) return dataView('funding', { ...part, ticker: null, currency: 'AUD' });
   if (has(/win rate|success rate/)) return dataView('trades', { measure: 'win_rate', groupBy: 'year', ...part });
-  if (has(/closed|sold|realised|realized|\btrades?\b|holding longer|hold longer/)) return dataView('trades', { ...(limit && !groupBy ? { groupBy: 'each' } : {}), ...(ticker && !groupBy ? { groupBy: 'each' } : {}), ...part });
+  if (has(/unreali[sz]ed|paper (gain|profit|loss)/) && !ticker) return dataView('holdings', { measure: 'gain', ...part, year: null });
+  if (has(/closed|sold|\breali[sz]ed|\btrades?\b|holding longer|hold longer/)) return dataView('trades', { ...(limit && !groupBy ? { groupBy: 'each' } : {}), ...(ticker && !groupBy ? { groupBy: 'each' } : {}), ...part });
   if (ticker) return { kind: 'stock', ticker, currency: currency ?? 'USD' };
+  if (has(/profit|\bloss(es)?\b|\bp&l\b/)) return dataView('trades', { ...(limit && !groupBy ? { groupBy: 'each' } : {}), ...part });
   if (has(/drove|driv/)) return dataView('holdings', { measure: 'gain', ...part, year: null });
   if (has(/spread|share of|concentrat|allocation|worth|portfolio|value/)) return dataView('holdings', { ...part, year: null });
   if (has(/holding|position|gain|perform/)) return dataView('holdings', { measure: 'gain_pct', ...part, year: null });

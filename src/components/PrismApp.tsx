@@ -1,7 +1,7 @@
 'use client';
 
 import { ActionIcon, Button, Card, SegmentedControl, useComputedColorScheme, useMantineColorScheme } from '@mantine/core';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AskBar } from './AskBar';
 import { Brand } from './Brand';
 import { ChartView } from './Charts';
@@ -15,6 +15,10 @@ import { dataView, normalise, planView, type PlanView, type Spec } from '@/prism
 import type { Snapshot } from '@/prism/types';
 
 type Message = { me?: boolean; text: string };
+/** One step of the way you came: the view, its conversation, and where you were on it. The first step is always the home page. */
+type Place = { spec: Spec | null; messages: Message[]; y: number; page: number };
+const HOME: Place = { spec: null, messages: [], y: 0, page: 1 };
+const sameView = (a: Spec | null, b: Spec | null) => JSON.stringify(a) === JSON.stringify(b);
 const SAVED = 'prism-saved-views', LAST = 'prism-last-views';
 
 /** Saved views live in this browser for now. A blocked or full store never breaks the app. */
@@ -35,15 +39,18 @@ function planWords(plan: PlanView, snap: Snapshot): { say: string; replies: Repl
 }
 const planTitle = (plan: PlanView, snap: Snapshot) => {
   const p = snap.positions.find((x) => x.ticker === plan.ticker);
+  if (plan.action === 'choose') return 'Plan a trade';
   return plan.action === 'new' || !p ? 'Plan a new stock' : `${plan.action === 'add' ? 'Add to' : 'Reduce'} ${shortName(p.name)}`;
 };
+const titleOf = (spec: Spec, snap: Snapshot) => (spec.kind === 'plan' ? planTitle(spec, snap) : evaluate(spec, snap).title);
 const speak = (spec: Spec, snap: Snapshot) => (spec.kind === 'plan' ? [planWords(spec, snap).say] : ((d) => [d.say, ...(d.ask ? [d.ask] : [])])(evaluate(spec, snap)));
 
 export function PrismApp({ canSignOut }: { canSignOut: boolean }) {
   const [snap, setSnap] = useState<Snapshot | null>(null);
   const [problem, setProblem] = useState('');
-  const [spec, setSpec] = useState<Spec | null>(null);
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [{ places, at }, setTrail] = useState({ places: [HOME], at: 0 });
+  const { spec, messages, page, y } = places[at];
+  const [visit] = useState(() => Math.random()); // tells this visit's steps from those left by an earlier one
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<SavedView[]>([]);
   const turn = useRef(0);
@@ -71,6 +78,20 @@ export function PrismApp({ canSignOut }: { canSignOut: boolean }) {
     setSaved(store.read<SavedView[]>(SAVED, []));
   }, [load]);
 
+  // The Back button, the browser's own and a phone's back swipe all arrive here
+  useEffect(() => {
+    window.history.scrollRestoration = 'manual';
+    const onBack = (event: PopStateEvent) => {
+      const to = event.state?.visit === visit ? Number(event.state.at) : 0, left = window.scrollY;
+      turn.current += 1;
+      setBusy(false);
+      setTrail((t) => (to === t.at ? t : { places: t.places.map((p, i) => (i === t.at ? { ...p, y: left } : p)), at: t.places[to] ? to : 0 }));
+    };
+    window.addEventListener('popstate', onBack);
+    return () => window.removeEventListener('popstate', onBack);
+  }, [visit]);
+  useLayoutEffect(() => { window.scrollTo({ top: y }); }, [at, y]); // a new step starts at the top; going back returns to where you were
+
   if (!snap) {
     return (
       <Frame>
@@ -82,12 +103,20 @@ export function PrismApp({ canSignOut }: { canSignOut: boolean }) {
   }
 
   const toTop = () => window.scrollTo({ top: 0 });
-  const go = (to: Spec, said?: string, extra?: string) => {
-    toTop();
+  /** Changes the step you are on. */
+  const change = (part: Partial<Place>) => setTrail((t) => ({ ...t, places: t.places.map((p, i) => (i === t.at ? { ...p, ...part } : p)) }));
+  const say = (...texts: string[]) => setTrail((t) => ({ ...t, places: t.places.map((p, i) => (i === t.at ? { ...p, messages: [...p.messages, ...texts.map((text) => ({ text }))].slice(-40) } : p)) }));
+  /** Adds a step that Back can undo. */
+  const step = (to: Spec, talk: Message[], leaving: Partial<Place> = {}) => {
+    const left = window.scrollY;
+    window.history.pushState({ visit, at: at + 1 }, '');
+    setTrail((t) => ({ places: [...t.places.slice(0, t.at), { ...t.places[t.at], y: left, ...leaving }, { spec: to, messages: talk, y: 0, page: 1 }], at: t.at + 1 }));
+  };
+  const go = (to: Spec, said?: string, extra?: string, stay = false) => {
     turn.current += 1;
     setBusy(false);
-    setSpec(to);
-    setMessages((old) => [...(spec ? old : []), ...(said ? [{ me: true, text: said }] : []), ...(extra ? [{ text: extra }] : []), ...speak(to, snap).map((text) => ({ text }))].slice(-40));
+    const talk: Message[] = [...messages, ...(said ? [{ me: true, text: said }] : []), ...(extra ? [{ text: extra }] : []), ...speak(to, snap).map((text) => ({ text }))].slice(-40);
+    if (stay || sameView(to, spec)) { change({ spec: to, messages: talk, page: 1 }); toTop(); } else step(to, talk);
     const topic = topicOf(to);
     if (to.kind === 'view') store.write(LAST, { ...store.read(LAST, {}), [topic]: to });
   };
@@ -96,13 +125,12 @@ export function PrismApp({ canSignOut }: { canSignOut: boolean }) {
     const same = !last || topicOf(last) !== topic || JSON.stringify(last) === JSON.stringify(START[topic]);
     go(same ? START[topic] : last, undefined, same ? undefined : 'I have opened this the way you left it.');
   };
-  const leave = () => { toTop(); turn.current += 1; setBusy(false); setSpec(null); setMessages([]); };
+  const leave = () => { turn.current += 1; setBusy(false); setTrail({ places: [HOME], at: 0 }); window.history.go(-at); };
 
   const ask = async (question: string) => {
-    const mine = ++turn.current, current = spec;
+    const mine = ++turn.current, current = spec, before = messages, asked: Message[] = [...messages, { me: true, text: question }];
     setBusy(true);
-    setMessages((old) => [...(current ? old : []), { me: true, text: question }]);
-    if (!current) setSpec(START.pf);
+    if (current) change({ messages: asked }); else step(START.pf, asked);
     let found: Spec | null = null, reached = false, down = false;
     try {
       const response = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question, current }) });
@@ -115,18 +143,17 @@ export function PrismApp({ canSignOut }: { canSignOut: boolean }) {
     setBusy(false);
     const notes = down ? ['I could not reach the AI, so I matched your words to the nearest view.'] : [];
     if (!found) {
-      if (!current) setSpec(START.pf);
-      setMessages((old) => [...old, ...(down ? [{ text: 'I could not reach the AI just now.' }] : []), { text: 'I could not match that to your portfolio data. I can show holdings, closed trades, dividends, deposits and withdrawals, or plan a trade. For example: “profit by year”, “dividends from PM” or “my 5 worst trades”.' }]);
+      say(...(down ? ['I could not reach the AI just now.'] : []), 'I could not match that to your portfolio data. I can show holdings, closed trades, dividends, deposits and withdrawals, or plan a trade. For example: “profit by year”, “dividends from PM” or “my 5 worst trades”.');
       setTimeout(() => document.querySelector('.chat')?.scrollIntoView({ block: 'nearest' }), 50); // on a phone the conversation is below the view
       return;
     }
-    setSpec(found);
-    toTop();
-    setMessages((old) => [...old, ...[...notes, ...speak(found, snap)].map((text) => ({ text }))].slice(-40));
+    const talk = [...asked, ...[...notes, ...speak(found, snap)].map((text) => ({ text }))].slice(-40);
+    if (current && !sameView(found, current)) step(found, talk, { messages: before }); else { change({ spec: found, messages: talk, page: 1 }); toTop(); }
     if (found.kind === 'view') store.write(LAST, { ...store.read(LAST, {}), [topicOf(found)]: found });
   };
 
   const keep = (views: SavedView[]) => { setSaved(views); store.write(SAVED, views); };
+  const previous = at > 1 ? places[at - 1].spec : null;
   const updated = snap.positions.map((p) => p.updated_at).sort().at(-1);
 
   return (
@@ -142,10 +169,14 @@ export function PrismApp({ canSignOut }: { canSignOut: boolean }) {
         <main className="work">
           <Chat topic={TOPICS[topicOf(spec)]} messages={messages} busy={busy} replies={busy ? [] : spec.kind === 'plan' ? planWords(spec, snap).replies : evaluate(spec, snap).replies} onReply={(r) => go(r.to, r.label)} onAsk={ask} />
           <Card className="show" component="section" aria-label="Display" aria-busy={busy}>
+            {previous && !busy && <div><Button variant="light" title={`Back to ${titleOf(previous, snap)}`} onClick={() => window.history.back()}>← Back</Button></div>}
             {busy ? <><p className="muted">Preparing your view…</p><div className="wait" style={{ height: 34, width: '45%' }} /><div className="wait" style={{ height: 260 }} /></>
               : spec.kind === 'plan' ? <PlanPanel plan={spec} snap={snap} onOpen={(to, label) => go(to, label)} />
-              : <ViewPanel spec={spec} snap={snap} saved={saved} onChange={(to, said) => (said ? go(to, said) : setSpec(to))}
-                  onSave={(label) => { keep([...saved, { id: `${Date.now()}`, label, spec }]); setMessages((old) => [...old, { text: 'Saved. You will find it on the first page, in this browser.' }]); }} />}
+              : <ViewPanel spec={spec} snap={snap} page={page} onPage={(n) => change({ page: n })} onOpen={(to, said) => go(to, said)}
+                  onChange={(to, said) => (said ? go(to, said, undefined, true) : change({ spec: to, page: 1 }))}
+                  isSaved={saved.some((v) => sameView(normalise(v.spec, known), spec))}
+                  onSave={(label) => { keep([...saved, { id: `${Date.now()}`, label, spec }]); say('Saved. You will find it on the first page, in this browser.'); }}
+                  onUnsave={() => { keep(saved.filter((v) => !sameView(normalise(v.spec, known), spec))); say('Removed from your saved views.'); }} />}
           </Card>
         </main>
       )}
@@ -187,18 +218,20 @@ function Chat({ topic, messages, busy, replies, onReply, onAsk }: { topic: strin
   );
 }
 
-function ViewPanel({ spec, snap, saved, onChange, onSave }: { spec: Exclude<Spec, PlanView>; snap: Snapshot; saved: SavedView[]; onChange: (to: Spec, said?: string) => void; onSave: (label: string) => void }) {
+function ViewPanel({ spec, snap, page, isSaved, onPage, onOpen, onChange, onSave, onUnsave }: {
+  spec: Exclude<Spec, PlanView>; snap: Snapshot; page: number; isSaved: boolean; onPage: (page: number) => void;
+  onOpen: (to: Spec, said: string) => void; onChange: (to: Spec, said?: string) => void; onSave: (label: string) => void; onUnsave: () => void;
+}) {
   const view = useMemo(() => evaluate(spec, snap), [spec, snap]);
-  const isSaved = saved.some((v) => JSON.stringify(v.spec) === JSON.stringify(spec));
   const chart = view.chart && spec.kind !== 'stock' && spec.show === 'chart' ? view.chart : null;
-  const onStock = (ticker: string) => onChange({ kind: 'stock', ticker, currency: spec.currency }, `Tell me about ${ticker}`);
+  const onStock = (ticker: string) => onOpen({ kind: 'stock', ticker, currency: spec.currency }, `Tell me about ${ticker}`);
   const label = [view.title, spec.kind === 'view' && spec.measure !== 'yield' ? (spec.groupBy === 'each' ? '' : `by ${GROUP_LABEL[spec.groupBy].toLowerCase()}`) : '', spec.kind === 'view' && spec.year ? String(spec.year) : '', spec.currency === 'AUD' && !(spec.kind === 'view' && spec.source === 'funding') ? 'in AUD' : '', spec.kind !== 'stock' && view.chart && spec.show === 'table' ? 'as a table' : ''].filter(Boolean).join(', ');
   const canConvert = !!snap.fx && !(spec.kind === 'view' && spec.source === 'funding');
   return (
     <>
       <div className="show-head">
         <div><h1>{view.title}</h1><p className="muted small">{view.sub}</p></div>
-        <Button disabled={isSaved} onClick={() => onSave(label)}>{isSaved ? 'Saved' : 'Save this view'}</Button>
+        <Button variant={isSaved ? 'light' : 'filled'} onClick={() => (isSaved ? onUnsave() : onSave(label))}>{isSaved ? 'Remove from saved' : 'Save this view'}</Button>
       </div>
       {view.kpis.length > 0 && <div className="kpis">{view.kpis.map((k) => <div key={k.label}><span className="muted small">{k.label}</span><b className={k.tone}>{k.value}</b></div>)}</div>}
       <div className="switches">
@@ -213,7 +246,7 @@ function ViewPanel({ spec, snap, saved, onChange, onSave }: { spec: Exclude<Spec
           {view.chart && spec.kind !== 'stock' && <SegmentedControl aria-label="Show as" data={[{ value: 'chart', label: 'Chart' }, { value: 'table', label: 'Table' }]} value={spec.show} onChange={(s) => onChange({ ...spec, show: s as 'chart' | 'table' })} />}
         </div>
       </div>
-      {chart ? <ChartView key={JSON.stringify(spec)} chart={chart} title={view.title} onStock={onStock} /> : view.rows.length > 0 && <DataTable key={JSON.stringify(spec)} columns={view.columns} rows={view.rows} onStock={onStock} />}
+      {chart ? <ChartView key={JSON.stringify(spec)} chart={chart} title={view.title} onStock={onStock} /> : view.rows.length > 0 && <DataTable key={JSON.stringify(spec)} columns={view.columns} rows={view.rows} page={page} onPage={onPage} onStock={onStock} />}
       {view.note && (chart || !view.note.startsWith('Showing')) && <p className="muted small">{view.note}</p>}
     </>
   );
