@@ -1,0 +1,17 @@
+/* Mantine's overlay scroll bar (modals, drawers, drop-downs): thin, theme-coloured, no grey track */
+.scrollbar {
+  --scrollarea-scrollbar-size: 8px;
+}
+
+:global([data-mantine-color-scheme]) .scrollbar,
+:global([data-mantine-color-scheme]) .scrollbar:hover {
+  background-color: transparent;
+}
+
+:global([data-mantine-color-scheme]) .thumb {
+  background-color: var(--tw-scrollbar-thumb);
+}
+
+:global([data-mantine-color-scheme]) .thumb:hover {
+  background-color: var(--tw-scrollbar-thumb-hover);
+}

@@ -1,0 +1,36 @@
+/* Underline tabs. Hover brightens the label and previews the underline in the theme colour; no grey block. */
+.list::before {
+  border: 0;
+  border-bottom: 1px solid var(--tw-border);
+}
+
+.list .tab {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--tw-text-muted);
+  font-weight: 500;
+  transition:
+    color 150ms ease,
+    border-color 150ms ease;
+}
+
+.list .tab:not([data-active]):hover {
+  background-color: transparent;
+  border-color: transparent;
+  border-bottom-color: color-mix(in srgb, var(--tw-primary) 40%, transparent);
+  color: var(--tw-text);
+}
+
+.list .tab[data-active],
+.list .tab[data-active]:hover {
+  background-color: transparent;
+  border-color: transparent;
+  border-bottom-color: var(--tw-primary);
+  color: var(--tw-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .list .tab {
+    transition: none;
+  }
+}

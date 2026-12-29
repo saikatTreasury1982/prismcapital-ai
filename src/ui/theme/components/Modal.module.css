@@ -1,0 +1,35 @@
+/* Modals: themed like drawers (see Drawer.module.css) */
+
+/* Glass: the modal is frosted where the browser can blur (see-through, the page blurred behind), its header
+   keeps what scrolls under it out of the way, and the page behind is softly blurred as well as dimmed */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  /* No top gloss here: on a panel this size it washes the header out to solid white */
+  :global([data-tw-glass]) .content {
+    background: var(--tw-glass-frost-panel);
+    -webkit-backdrop-filter: var(--tw-glass-blur);
+    backdrop-filter: var(--tw-glass-blur);
+    box-shadow: var(--tw-glass-lift), var(--tw-glass-rim);
+  }
+
+  /* The header gets a second layer of the frost, so text scrolling under it stays out of the way. (A blur of its
+     own wouldn't work here: inside the frosted panel it can only see the panel, and turns white.) */
+  :global([data-tw-glass]) .header {
+    background: var(--tw-glass-frost-panel);
+  }
+}
+
+/* The device asks for less transparency: opaque again */
+@media (prefers-reduced-transparency: reduce) {
+  :global([data-tw-glass]) .content {
+    background: var(--tw-glass-gloss), var(--tw-glass-panel);
+  }
+
+  :global([data-tw-glass]) .content {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  :global([data-tw-glass]) .header {
+    background: var(--mantine-color-body);
+  }
+}

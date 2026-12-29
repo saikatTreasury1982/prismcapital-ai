@@ -1,0 +1,456 @@
+/* ===== Harbour (default) ===== */
+:root,
+[data-tw-theme='harbour'] {
+  /* One font for every theme */
+  --tw-font-body: var(--font-geist), system-ui, sans-serif;
+  --tw-font-heading: var(--font-geist), system-ui, sans-serif;
+  --tw-radius-xs: 4px;
+  --tw-radius-sm: 6px;
+  --tw-radius-md: 10px;
+  --tw-radius-lg: 14px;
+  --tw-radius-xl: 20px;
+  --tw-radius-control: 10px;
+  --tw-radius-card: 10px;
+  --tw-radius-pill: 10px;
+
+  --tw-bg: #f8fafb;
+  --tw-surface: #ffffff;
+  --tw-border: #e2e8f0;
+  --tw-track: #e2e8f0;
+  --tw-text: #0f172a;
+  --tw-text-muted: #475569;
+
+  --tw-primary: #0f766e;
+  --tw-primary-hover: #0b5d57;
+  --tw-primary-on: #ffffff;
+  --tw-primary-light: #e6f4f2;
+  --tw-primary-light-hover: #d2ece8;
+  --tw-primary-light-text: #0b5d57;
+
+  --tw-danger: #b42318;
+  --tw-danger-hover: #912018;
+  --tw-danger-on: #ffffff;
+  --tw-danger-light: #feeceb;
+  --tw-danger-light-hover: #fdd9d7;
+  --tw-danger-light-text: #912018;
+
+  --tw-money-over: var(--tw-danger);
+  --tw-money-under: var(--tw-primary);
+
+  /* Surface paint: plain unless Glass is switched on, which layers gloss, tint, rim light and lift */
+  --tw-bg-image: none; /* drawn behind the whole app */
+  --tw-surface-paint: var(--tw-surface); /* cards, header, side bar, bottom tabs */
+  --tw-card-border: var(--tw-border);
+  --tw-card-shadow: none;
+  --tw-bar: var(--tw-bg); /* sticky action bar behind its buttons */
+  --tw-trough-paint: var(--tw-track); /* segmented control track */
+  --tw-trough-shadow: none;
+  --tw-thumb-paint: var(--tw-surface); /* segmented control's selected thumb */
+  --tw-thumb-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+}
+
+[data-tw-theme='harbour'][data-mantine-color-scheme='dark'] {
+  --tw-bg: #0b1416;
+  --tw-surface: #111d20;
+  --tw-border: #22353a;
+  --tw-track: #22353a;
+  --tw-text: #e6f0f1;
+  --tw-text-muted: #9db3b7;
+
+  --tw-primary: #2dd4bf;
+  --tw-primary-hover: #5eead4;
+  --tw-primary-on: #042f2e;
+  --tw-primary-light: #123b38;
+  --tw-primary-light-hover: #18504b;
+  --tw-primary-light-text: #99f6e4;
+
+  --tw-danger: #f87171;
+  --tw-danger-hover: #fca5a5;
+  --tw-danger-on: #2a0a0a;
+  --tw-danger-light: #3a1a1c;
+  --tw-danger-light-hover: #4a2124;
+  --tw-danger-light-text: #fca5a5;
+}
+
+/* ===== Sunset ===== */
+[data-tw-theme='sunset'] {
+  --tw-radius-xs: 6px;
+  --tw-radius-sm: 10px;
+  --tw-radius-md: 14px;
+  --tw-radius-lg: 20px;
+  --tw-radius-xl: 28px;
+  --tw-radius-control: 999px;
+  --tw-radius-card: 10px;
+  --tw-radius-pill: 999px;
+
+  --tw-bg: #fffbf7;
+  --tw-surface: #ffffff;
+  --tw-border: #ede6df;
+  --tw-track: #ede6df;
+  --tw-text: #1c1917;
+  --tw-text-muted: #57534e;
+
+  --tw-primary: #c2410c;
+  --tw-primary-hover: #9a3412;
+  --tw-primary-on: #ffffff;
+  --tw-primary-light: #ffedd5;
+  --tw-primary-light-hover: #fed7aa;
+  --tw-primary-light-text: #9a3412;
+
+  --tw-danger: #b91c1c;
+  --tw-danger-hover: #991b1b;
+  --tw-danger-on: #ffffff;
+  --tw-danger-light: #fee2e2;
+  --tw-danger-light-hover: #fecaca;
+  --tw-danger-light-text: #991b1b;
+}
+
+[data-tw-theme='sunset'][data-mantine-color-scheme='dark'] {
+  --tw-bg: #17120f;
+  --tw-surface: #201915;
+  --tw-border: #3a2e27;
+  --tw-track: #3a2e27;
+  --tw-text: #f5ede6;
+  --tw-text-muted: #b8a99c;
+
+  --tw-primary: #fb923c;
+  --tw-primary-hover: #fdba74;
+  --tw-primary-on: #2a1205;
+  --tw-primary-light: #3b2416;
+  --tw-primary-light-hover: #4d2e1b;
+  --tw-primary-light-text: #fed7aa;
+
+  --tw-danger: #f87171;
+  --tw-danger-hover: #fca5a5;
+  --tw-danger-on: #2a0a0a;
+  --tw-danger-light: #3a1a1c;
+  --tw-danger-light-hover: #4a2124;
+  --tw-danger-light-text: #fca5a5;
+}
+
+/* ===== Ink ===== */
+[data-tw-theme='ink'] {
+  --tw-radius-xs: 3px;
+  --tw-radius-sm: 4px;
+  --tw-radius-md: 6px;
+  --tw-radius-lg: 8px;
+  --tw-radius-xl: 12px;
+  --tw-radius-control: 6px;
+  --tw-radius-card: 10px;
+  --tw-radius-pill: 6px;
+
+  --tw-bg: #f6f7fb;
+  --tw-surface: #ffffff;
+  --tw-border: #dde1ee;
+  --tw-track: #dde1ee;
+  --tw-text: #0b1020;
+  --tw-text-muted: #4a5370;
+
+  --tw-primary: #4338ca;
+  --tw-primary-hover: #3730a3;
+  --tw-primary-on: #ffffff;
+  --tw-primary-light: #e8eafe;
+  --tw-primary-light-hover: #d6dafd;
+  --tw-primary-light-text: #3730a3;
+
+  --tw-danger: #b42318;
+  --tw-danger-hover: #912018;
+  --tw-danger-on: #ffffff;
+  --tw-danger-light: #feeceb;
+  --tw-danger-light-hover: #fdd9d7;
+  --tw-danger-light-text: #912018;
+}
+
+[data-tw-theme='ink'][data-mantine-color-scheme='dark'] {
+  --tw-bg: #0b1020;
+  --tw-surface: #131a2e;
+  --tw-border: #24304d;
+  --tw-track: #24304d;
+  --tw-text: #e6eaf2;
+  --tw-text-muted: #9aa4bc;
+
+  --tw-primary: #8b9cff;
+  --tw-primary-hover: #a5b4fc;
+  --tw-primary-on: #0b1020;
+  --tw-primary-light: #1e2650;
+  --tw-primary-light-hover: #283266;
+  --tw-primary-light-text: #b4bfff;
+
+  --tw-danger: #f87171;
+  --tw-danger-hover: #fca5a5;
+  --tw-danger-on: #0b1020;
+  --tw-danger-light: #3a1a22;
+  --tw-danger-light-hover: #4a2129;
+  --tw-danger-light-text: #fca5a5;
+}
+
+/* ===== Glass (self-lit): a finish over whichever theme is active, switched on by data-tw-glass on <html> =====
+   "Pillow glass": soft gradient tint, a top gloss, an inner rim light and a short lift shadow. Floating layers
+   (menus, drawers, modals, the tab bar) and buttons are see-through with what's under them blurred, where the
+   browser can blur and the device doesn't ask for less transparency; otherwise they're opaque. Every colour is mixed from the active theme's own tokens, so Glass
+   on Sunset glows orange and Glass on Ink glows indigo. The theme's fonts and corner radii are kept.
+   The --tw-glass-* tokens are read only by Glass-scoped rules in the component styles. */
+[data-tw-glass] {
+  /* The theme's ink, part text and part accent: shades and shadows are drawn in it */
+  --tw-glass-tint: color-mix(in srgb, var(--tw-text) 50%, var(--tw-primary));
+
+  --tw-glass-gloss: radial-gradient(135% 80% at 50% -22%, rgb(255 255 255 / 0.9) 0%, rgb(255 255 255 / 0) 55%);
+  --tw-glass-surface: linear-gradient(
+    180deg,
+    var(--tw-surface) 0%,
+    color-mix(in srgb, var(--tw-surface), var(--tw-glass-tint) 6%) 100%
+  );
+  /* menus and bars: always opaque */
+  --tw-glass-panel: linear-gradient(
+    180deg,
+    var(--tw-surface) 0%,
+    color-mix(in srgb, var(--tw-surface), var(--tw-glass-tint) 7%) 100%
+  );
+  --tw-glass-control: linear-gradient(
+    180deg,
+    var(--tw-surface) 0%,
+    color-mix(in srgb, var(--tw-surface), var(--tw-glass-tint) 7%) 100%
+  );
+  --tw-glass-accent: linear-gradient(180deg, var(--tw-primary-light) 0%, var(--tw-primary-light-hover) 100%);
+  --tw-glass-lift:
+    0 2px 6px color-mix(in srgb, var(--tw-glass-tint) 14%, transparent),
+    0 1px 1px color-mix(in srgb, var(--tw-glass-tint) 8%, transparent);
+  --tw-glass-rim:
+    inset 0 1px 0 rgb(255 255 255 / 0.96), inset 0 -1px 0 rgb(255 255 255 / 0.88),
+    inset 1px 0 0 color-mix(in srgb, var(--tw-glass-tint) 20%, transparent),
+    inset -1px 0 0 color-mix(in srgb, var(--tw-glass-tint) 20%, transparent);
+
+  /* Buttons */
+  --tw-glass-button-gloss: var(--tw-glass-gloss);
+  --tw-glass-button-depth: linear-gradient(180deg, rgb(0 0 0 / 0) 0%, rgb(0 0 0 / 0) 100%);
+  --tw-glass-button-rim: var(--tw-glass-rim);
+
+  /* The phone's bottom tab bar */
+  /* Faintly see-through: content scrolling underneath shows through softly */
+  --tw-glass-dock: var(--tw-glass-gloss),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, color-mix(in srgb, var(--tw-surface), var(--tw-glass-tint) 3%) 80%, transparent) 0%,
+      color-mix(in srgb, color-mix(in srgb, var(--tw-surface), var(--tw-glass-tint) 12%) 86%, transparent) 100%
+    );
+  --tw-glass-dock-shadow:
+    0 -4px 14px color-mix(in srgb, var(--tw-glass-tint) 12%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.95);
+  /* The phone's top bar: the same glass as the tab bar, its shadow falling downwards */
+  --tw-glass-header-shadow:
+    0 4px 14px color-mix(in srgb, var(--tw-glass-tint) 12%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.95);
+
+  /* Menus (avatar menu, ⋯ menus): faintly see-through, like the phone's bottom bar */
+  --tw-glass-menu: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--tw-surface) 86%, transparent) 0%,
+    color-mix(in srgb, color-mix(in srgb, var(--tw-surface), var(--tw-glass-tint) 7%) 90%, transparent) 100%
+  );
+
+  /* Frosted glass for floating layers (menus, drop-downs, drawers, modals, the phone's tab bar): see-through with
+     the page blurred behind. Only where the browser can blur, and not when the device asks for less transparency
+     (see the component styles); otherwise those layers stay opaque glass. */
+  --tw-glass-blur: blur(6px) saturate(1.6);
+
+  /* Glass buttons (filled, light and default; see Button and ActionIcon styles): a see-through pane in the button's
+     own colour, with what's under it blurred (--tw-glass-blur). Filled buttons take more of their colour than light
+     ones; text is the button's colour deepened towards the theme's text, so it stays readable (4.5:1 or better). */
+  --tw-glass-control-alpha: 45%; /* how solid the pane is */
+  --tw-glass-control-tint: 45%; /* filled: how much of the button's colour */
+  --tw-glass-control-tint-light: 20%; /* light: how much of the button's colour */
+  --tw-glass-control-tint-default: 25%; /* default: a touch of the theme's text colour, so the pane shows on a card */
+  --tw-glass-control-ink: 70%; /* filled: how much of the button's colour in its text (the rest is the theme's text) */
+  --tw-glass-frost: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--tw-surface) 55%, transparent) 0%,
+    color-mix(in srgb, color-mix(in srgb, var(--tw-surface), var(--tw-glass-tint) 7%) 62%, transparent) 100%
+  );
+  --tw-glass-frost-panel: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--tw-surface) 55%, transparent) 0%,
+    color-mix(in srgb, color-mix(in srgb, var(--tw-surface), var(--tw-glass-tint) 6%) 62%, transparent) 100%
+  );
+
+  /* The page: a light wash of the theme's tint, so raised glass stands out, with a soft light at the top right */
+  --tw-bg-image:
+    radial-gradient(900px 600px at 80% -10%, color-mix(in srgb, var(--tw-surface) 75%, transparent), transparent 60%),
+    linear-gradient(
+      color-mix(in srgb, var(--tw-bg), var(--tw-glass-tint) 5%),
+      color-mix(in srgb, var(--tw-bg), var(--tw-glass-tint) 5%)
+    );
+  --tw-surface-paint: var(--tw-glass-gloss), var(--tw-glass-surface);
+  --tw-card-border: transparent;
+  --tw-card-shadow: var(--tw-glass-lift), var(--tw-glass-rim);
+  --tw-bar: color-mix(in srgb, var(--tw-bg), var(--tw-glass-tint) 5%); /* the page's own colour, so no band */
+  --tw-trough-paint: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--tw-glass-tint) 12%, transparent),
+    color-mix(in srgb, var(--tw-glass-tint) 6%, transparent)
+  );
+  --tw-trough-shadow:
+    inset 0 2px 4px color-mix(in srgb, var(--tw-glass-tint) 16%, transparent), inset 0 0 0 1px rgb(255 255 255 / 0.4);
+  --tw-thumb-paint: var(--tw-glass-gloss), var(--tw-glass-control);
+  --tw-thumb-shadow: var(--tw-glass-lift), var(--tw-glass-rim);
+
+  /* Progress bars and the plan's milestone line: glossy fills in their own colour, sunk in the trough above */
+  --tw-glass-bar-gloss: linear-gradient(180deg, rgb(255 255 255 / 0.3) 0%, rgb(255 255 255 / 0) 50%, rgb(0 0 0 / 0.1) 100%);
+  --tw-glass-bar-rim: inset 0 1px 0 rgb(255 255 255 / 0.45), inset 0 -1px 0 rgb(0 0 0 / 0.1);
+  --tw-glass-bar-glow: 45%; /* how strongly a fill glows in its own colour */
+  /* A coloured surface sunk into the card (a switch that's on): an inner shadow at the top */
+  --tw-glass-well: inset 0 2px 4px rgb(0 0 0 / 0.28), inset 0 0 0 1px rgb(0 0 0 / 0.06);
+}
+
+[data-tw-glass][data-mantine-color-scheme='dark'] {
+  --tw-bar: var(--tw-bg); /* the page's own colour, so no band */
+  --tw-glass-gloss: radial-gradient(135% 80% at 50% -22%, rgb(255 255 255 / 0.3) 0%, rgb(255 255 255 / 0) 55%);
+  --tw-glass-surface: linear-gradient(180deg, rgb(255 255 255 / 0.08) 0%, rgb(255 255 255 / 0.03) 100%);
+  --tw-glass-panel: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--tw-surface), white 6%) 0%,
+    var(--tw-surface) 100%
+  );
+  --tw-glass-control: linear-gradient(180deg, rgb(255 255 255 / 0.1) 0%, rgb(255 255 255 / 0.04) 100%);
+  --tw-glass-accent: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--tw-primary) 26%, transparent) 0%,
+    color-mix(in srgb, var(--tw-primary) 12%, transparent) 100%
+  );
+  --tw-glass-lift: 0 3px 8px rgb(0 0 0 / 0.38), 0 1px 2px rgb(0 0 0 / 0.3);
+  --tw-glass-rim:
+    inset 0 1px 0 rgb(255 255 255 / 0.34), inset 0 -1px 0 rgb(255 255 255 / 0.26),
+    inset 1px 0 0 color-mix(in srgb, var(--tw-border), white 12%),
+    inset -1px 0 0 color-mix(in srgb, var(--tw-border), white 12%);
+
+  /* Buttons: stronger gloss, a darker foot and a brighter rim, so they read as glass on a dark page */
+  --tw-glass-button-gloss: radial-gradient(135% 80% at 50% -22%, rgb(255 255 255 / 0.6) 0%, rgb(255 255 255 / 0) 55%);
+  --tw-glass-button-depth: linear-gradient(180deg, rgb(0 0 0 / 0) 35%, rgb(0 0 0 / 0.22) 100%);
+  --tw-glass-button-rim:
+    inset 0 1px 0 rgb(255 255 255 / 0.55), inset 0 -1px 0 rgb(0 0 0 / 0.25),
+    inset 1px 0 0 rgb(255 255 255 / 0.12), inset -1px 0 0 rgb(255 255 255 / 0.12);
+
+  --tw-glass-dock: var(--tw-glass-gloss),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, color-mix(in srgb, var(--tw-surface), white 6%) 78%, transparent) 0%,
+      color-mix(in srgb, var(--tw-surface) 85%, transparent) 100%
+    );
+  --tw-glass-dock-shadow: 0 -4px 14px rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.18);
+  --tw-glass-header-shadow: 0 4px 14px rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.18);
+  --tw-glass-menu: linear-gradient(
+    180deg,
+    color-mix(in srgb, color-mix(in srgb, var(--tw-surface), white 6%) 84%, transparent) 0%,
+    color-mix(in srgb, var(--tw-surface) 88%, transparent) 100%
+  );
+
+  --tw-glass-control-ink: 40%; /* lighter text on dark panes, so it stays readable */
+
+  --tw-glass-frost: linear-gradient(
+    180deg,
+    color-mix(in srgb, color-mix(in srgb, var(--tw-surface), white 6%) 58%, transparent) 0%,
+    color-mix(in srgb, var(--tw-surface) 66%, transparent) 100%
+  );
+  --tw-glass-frost-panel: linear-gradient(
+    180deg,
+    color-mix(in srgb, color-mix(in srgb, var(--tw-surface), white 5%) 58%, transparent) 0%,
+    color-mix(in srgb, var(--tw-surface) 66%, transparent) 100%
+  );
+
+  --tw-bg-image: radial-gradient(
+    900px 600px at 80% -10%,
+    color-mix(in srgb, var(--tw-bg), var(--tw-primary) 10%),
+    transparent 60%
+  );
+  --tw-trough-paint: linear-gradient(180deg, rgb(0 0 0 / 0.28), rgb(0 0 0 / 0.16));
+  --tw-trough-shadow: inset 0 2px 4px rgb(0 0 0 / 0.4), inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  --tw-glass-bar-gloss: linear-gradient(180deg, rgb(255 255 255 / 0.35) 0%, rgb(255 255 255 / 0.05) 55%, rgb(0 0 0 / 0.15) 100%);
+  --tw-glass-bar-rim: inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 -1px 0 rgb(0 0 0 / 0.2);
+  --tw-glass-bar-glow: 60%;
+  --tw-glass-well: inset 0 2px 4px rgb(0 0 0 / 0.45), inset 0 0 0 1px rgb(0 0 0 / 0.15);
+}
+
+/* The soft page light behind the app (none without Glass). A fixed layer, not background-attachment: fixed,
+   which scrolls badly on phones. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--tw-bg-image);
+}
+
+/* Money is always tabular so columns of figures line up */
+.tw-money {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Text on photos (cover credit): same in every theme */
+:root {
+  --tw-overlay: rgb(0 0 0 / 0.55);
+  --tw-on-overlay: #ffffff;
+}
+
+/* Warning (e.g. over budget): amber, the same in every theme, lighter in dark mode so it reads on dark surfaces */
+:root {
+  --tw-warning: #b45309;
+}
+
+[data-mantine-color-scheme='dark'] {
+  --tw-warning: #fbbf24;
+}
+
+/* Scroll bars: thin, a soft shade of the theme's accent, no track. Follows the theme, light/dark mode and Glass. */
+:root {
+  --tw-scrollbar-thumb: color-mix(in srgb, var(--tw-primary) 35%, transparent);
+  --tw-scrollbar-thumb-hover: color-mix(in srgb, var(--tw-primary) 60%, transparent);
+}
+
+/* The browser's own scroll bars (page, lists, text areas) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--tw-scrollbar-thumb) transparent;
+}
+
+/* Older Safari, which doesn't support scrollbar-color */
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--tw-scrollbar-thumb);
+    border-radius: 999px;
+  }
+}
+
+/* Standard control size (buttons and segmented controls): compact on larger screens, a larger tap target on phones.
+   Both are 36 px tall on larger screens and 42 px on phones, so they line up side by side. */
+:root {
+  --tw-control-height: calc(2.25rem * var(--mantine-scale));
+  --tw-control-padding-x: calc(1.125rem * var(--mantine-scale));
+  --tw-sc-padding: calc(0.1875rem * var(--mantine-scale)) calc(0.625rem * var(--mantine-scale));
+}
+
+@media (max-width: 47.99em) {
+  :root {
+    --tw-control-height: calc(2.625rem * var(--mantine-scale));
+    --tw-control-padding-x: calc(1.375rem * var(--mantine-scale));
+    --tw-sc-padding: calc(0.375rem * var(--mantine-scale)) calc(0.875rem * var(--mantine-scale));
+  }
+}
+/* Profit and loss (Prism). Checked for colour-blind separation on both surfaces; a + or − sign always goes with them. */
+:root {
+  --font-geist: var(--font-geist-sans);
+  --pr-gain: #00846a;
+  --pr-loss: #c2341f;
+  --pr-gain-text: #006b56;
+  --pr-loss-text: #a82a17;
+}
+[data-mantine-color-scheme='dark'] {
+  --pr-gain: #12a184;
+  --pr-loss: #e25c58;
+  --pr-gain-text: #4fd8bd;
+  --pr-loss-text: #fca5a5;
+}

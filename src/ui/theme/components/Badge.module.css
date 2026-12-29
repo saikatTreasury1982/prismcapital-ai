@@ -1,0 +1,11 @@
+.root {
+  --badge-radius: var(--tw-radius-pill);
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+
+/* Glass (self-lit): light badges are little tinted glass pills (their own tint, teal or red, with rim light) */
+:global([data-tw-glass]) .root[data-variant='light'] {
+  box-shadow: var(--tw-glass-rim);
+}

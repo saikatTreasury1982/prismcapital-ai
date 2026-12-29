@@ -1,0 +1,33 @@
+/* Glass (self-lit): menus and drop-downs are opaque glass panels (always fully legible) */
+:global([data-tw-glass]) .dropdown {
+  background: var(--tw-glass-gloss), var(--tw-glass-panel);
+  border-color: transparent;
+  box-shadow: var(--tw-glass-lift), var(--tw-glass-rim);
+}
+
+/* Glass: menus are faintly see-through (lists of options above stay opaque, so their text is always clear) */
+:global([data-tw-glass]) .menu {
+  background: var(--tw-glass-gloss), var(--tw-glass-menu);
+  border-color: transparent;
+  box-shadow: var(--tw-glass-lift), var(--tw-glass-rim);
+}
+
+/* Frosted where the browser can blur: see-through, with the page blurred behind */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :global([data-tw-glass]) .dropdown,
+  :global([data-tw-glass]) .menu {
+    background: var(--tw-glass-gloss), var(--tw-glass-frost);
+    -webkit-backdrop-filter: var(--tw-glass-blur);
+    backdrop-filter: var(--tw-glass-blur);
+  }
+}
+
+/* The device asks for less transparency: opaque glass again */
+@media (prefers-reduced-transparency: reduce) {
+  :global([data-tw-glass]) .dropdown,
+  :global([data-tw-glass]) .menu {
+    background: var(--tw-glass-gloss), var(--tw-glass-panel);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

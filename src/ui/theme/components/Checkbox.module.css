@@ -1,0 +1,9 @@
+.input {
+  background-color: var(--tw-surface);
+  border-color: var(--tw-border);
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--tw-primary);
+  outline-offset: 2px;
+}

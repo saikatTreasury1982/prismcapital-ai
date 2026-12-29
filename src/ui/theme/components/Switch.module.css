@@ -1,0 +1,28 @@
+.track {
+  border-color: var(--tw-border);
+}
+
+/* Off: the theme's track colour. On: Mantine's own (the theme's primary), which a plain .track rule would hide */
+.input:not(:checked):not(:disabled):not([data-disabled]) + .track {
+  background-color: var(--tw-track);
+}
+
+/* ---- Glass: the switch is sunk into the card, not raised from it. Off, the track is a sunken channel (the segmented
+   control's trough); on, the same channel filled with the theme's colour, its depth shown by an inner shadow. The knob
+   sits in the channel with only a soft inner shine, no lift or glow. Disabled switches keep Mantine's plain look. ---- */
+:global([data-tw-glass]) .input:not(:checked):not(:disabled):not([data-disabled]) + .track {
+  background: var(--tw-trough-paint);
+  border-color: transparent;
+  box-shadow: var(--tw-trough-shadow);
+}
+
+:global([data-tw-glass]) .input:checked:not(:disabled):not([data-disabled]) + .track {
+  background: var(--switch-color, var(--tw-primary));
+  border-color: transparent;
+  box-shadow: var(--tw-glass-well);
+}
+
+:global([data-tw-glass]) .input:not(:disabled):not([data-disabled]) + * > .thumb {
+  background: var(--tw-glass-gloss), var(--tw-glass-control), var(--tw-surface);
+  box-shadow: var(--tw-glass-rim);
+}

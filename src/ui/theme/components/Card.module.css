@@ -1,0 +1,22 @@
+.root {
+  --paper-radius: var(--tw-radius-card);
+  background: var(--tw-surface-paint);
+  border-color: var(--tw-card-border);
+  box-shadow: var(--tw-card-shadow);
+}
+
+/* Cards that navigate (LinkCard) */
+.root[data-link] {
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.root[data-link]:hover {
+  border-color: var(--tw-primary);
+}
+
+.root[data-link]:focus-visible {
+  outline: 2px solid var(--tw-primary);
+  outline-offset: 2px;
+}

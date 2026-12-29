@@ -1,0 +1,131 @@
+.root {
+  --button-radius: var(--tw-radius-control);
+  font-weight: 600;
+}
+
+/* ---- Glass (self-lit): raised glass buttons. No hover effect: only the cursor changes.
+   Disabled buttons keep Mantine's plain look; a loading button keeps its glass while it waits.
+   A filled button has no data-variant unless the variant is set explicitly (filled is Mantine's default). ---- */
+:global([data-tw-glass])
+  .root:where([data-variant='filled'], :not([data-variant]), [data-variant='light'], [data-variant='default']):not(:disabled):not(
+    [data-disabled]
+  ) {
+  border-color: transparent;
+  box-shadow: var(--tw-glass-lift), var(--tw-glass-button-rim);
+}
+
+:global([data-tw-glass]) .root:where([data-variant='filled'], :not([data-variant])):is(:not(:disabled):not([data-disabled]), [data-loading]) {
+  background:
+    var(--tw-glass-button-gloss), var(--tw-glass-button-depth), var(--button-bg, var(--mantine-primary-color-filled));
+}
+
+:global([data-tw-glass]) .root[data-variant='light']:is(:not(:disabled):not([data-disabled]), [data-loading]) {
+  /* The variant's own tint (teal, or red for danger), deepening towards the bottom, under the gloss */
+  background: var(--tw-glass-button-gloss), linear-gradient(
+      180deg,
+      var(--button-bg, var(--mantine-primary-color-light)),
+      var(--button-hover, var(--mantine-primary-color-light-hover))
+    );
+}
+
+:global([data-tw-glass]) .root[data-variant='default']:is(:not(:disabled):not([data-disabled]), [data-loading]) {
+  background: var(--tw-glass-button-gloss), var(--tw-glass-control);
+}
+
+/* ---- Glass, frosted: see-through panes in the button's own colour, with what's under them blurred (the tokens are
+   in tokens.css). Only where the browser can blur; the solid look above stays for the rest, and when the device asks
+   for less transparency. ---- */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :global([data-tw-glass])
+    .root:where([data-variant='filled'], :not([data-variant])):is(:not(:disabled):not([data-disabled]), [data-loading]) {
+    background:
+      var(--tw-glass-gloss),
+      color-mix(
+        in srgb,
+        color-mix(
+            in srgb,
+            var(--tw-surface),
+            var(--button-bg, var(--mantine-primary-color-filled)) var(--tw-glass-control-tint)
+          )
+          var(--tw-glass-control-alpha),
+        transparent
+      );
+    color: color-mix(
+      in srgb,
+      var(--button-bg, var(--mantine-primary-color-filled)) var(--tw-glass-control-ink),
+      var(--tw-text)
+    );
+    border: 1px solid color-mix(in srgb, var(--button-bg, var(--mantine-primary-color-filled)) 35%, transparent);
+    -webkit-backdrop-filter: var(--tw-glass-blur);
+    backdrop-filter: var(--tw-glass-blur);
+    box-shadow: var(--tw-glass-lift), var(--tw-glass-rim);
+  }
+
+  :global([data-tw-glass]) .root[data-variant='light']:is(:not(:disabled):not([data-disabled]), [data-loading]) {
+    background:
+      var(--tw-glass-gloss),
+      color-mix(
+        in srgb,
+        color-mix(
+            in srgb,
+            var(--tw-surface),
+            var(--button-color, var(--mantine-primary-color-light-color)) var(--tw-glass-control-tint-light)
+          )
+          var(--tw-glass-control-alpha),
+        transparent
+      );
+    border: 1px solid color-mix(in srgb, var(--button-color, var(--mantine-primary-color-light-color)) 25%, transparent);
+    -webkit-backdrop-filter: var(--tw-glass-blur);
+    backdrop-filter: var(--tw-glass-blur);
+  }
+
+  :global([data-tw-glass]) .root[data-variant='default']:is(:not(:disabled):not([data-disabled]), [data-loading]) {
+    background:
+      var(--tw-glass-gloss),
+      color-mix(
+        in srgb,
+        color-mix(in srgb, var(--tw-surface), var(--tw-text) var(--tw-glass-control-tint-default))
+          var(--tw-glass-control-alpha),
+        transparent
+      );
+    border: 1px solid color-mix(in srgb, var(--tw-text) 14%, transparent);
+    -webkit-backdrop-filter: var(--tw-glass-blur);
+    backdrop-filter: var(--tw-glass-blur);
+  }
+
+  /* The loading spinner follows the button's text colour (Mantine sets it to the solid button's text colour) */
+  :global([data-tw-glass]) .root[data-loading] .loader :global(.mantine-Loader-root) {
+    --loader-color: currentColor !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :global([data-tw-glass])
+    .root:where([data-variant='filled'], :not([data-variant])):is(:not(:disabled):not([data-disabled]), [data-loading]) {
+    background:
+      var(--tw-glass-button-gloss), var(--tw-glass-button-depth), var(--button-bg, var(--mantine-primary-color-filled));
+    color: var(--button-color, var(--mantine-color-white));
+    border-color: transparent;
+    box-shadow: var(--tw-glass-lift), var(--tw-glass-button-rim);
+  }
+
+  :global([data-tw-glass]) .root[data-variant='light']:is(:not(:disabled):not([data-disabled]), [data-loading]) {
+    background:
+      var(--tw-glass-button-gloss),
+      linear-gradient(
+        180deg,
+        var(--button-bg, var(--mantine-primary-color-light)),
+        var(--button-hover, var(--mantine-primary-color-light-hover))
+      );
+    border-color: transparent;
+  }
+
+  :global([data-tw-glass]) .root[data-variant='default']:is(:not(:disabled):not([data-disabled]), [data-loading]) {
+    background: var(--tw-glass-button-gloss), var(--tw-glass-control);
+  }
+
+  :global([data-tw-glass]) .root:is(:not(:disabled):not([data-disabled]), [data-loading]) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

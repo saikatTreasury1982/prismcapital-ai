@@ -1,0 +1,57 @@
+.root {
+  --app-shell-border-color: var(--tw-border);
+}
+
+.header,
+.navbar,
+.footer {
+  background: var(--tw-surface-paint);
+}
+
+/* Glass: the phone's bottom tab bar is a glass dock, tinted and lit along its top edge, so it reads as glass in
+   light mode too (the plain surface paint is near white there) */
+:global([data-tw-glass]) .footer {
+  background: var(--tw-glass-dock);
+  border-top-color: transparent;
+  box-shadow: var(--tw-glass-dock-shadow);
+}
+
+/* Glass: the tab bar also blurs what scrolls under it, where the browser can */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :global([data-tw-glass]) .footer {
+    -webkit-backdrop-filter: var(--tw-glass-blur);
+    backdrop-filter: var(--tw-glass-blur);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :global([data-tw-glass]) .footer {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Glass on phones: the top bar matches the bottom tab bar (same tinted glass and blur), so content scrolling under it
+   is softened rather than showing straight through. In dark mode the plain glass surface is nearly clear, which suits
+   cards but not a bar with content passing under it. */
+@media (max-width: 47.99em) {
+  :global([data-tw-glass]) .header {
+    background: var(--tw-glass-dock);
+    border-bottom-color: transparent;
+    box-shadow: var(--tw-glass-header-shadow);
+  }
+
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :global([data-tw-glass]) .header {
+      -webkit-backdrop-filter: var(--tw-glass-blur);
+      backdrop-filter: var(--tw-glass-blur);
+    }
+  }
+}
+
+@media (max-width: 47.99em) and (prefers-reduced-transparency: reduce) {
+  :global([data-tw-glass]) .header {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

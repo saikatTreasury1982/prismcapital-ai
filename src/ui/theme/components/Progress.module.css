@@ -1,0 +1,14 @@
+/* Progress bars. Glass only: the track is a sunken trough (the segmented control's), and each filled section is
+   glossy glass in its own colour (--progress-section-color), with a soft glow into the empty track. A see-through
+   colour (e.g. the budget bar's "still planned") stays see-through. Without Glass, Mantine's flat bar is unchanged. */
+:global([data-tw-glass]) .root {
+  background: var(--tw-trough-paint);
+  box-shadow: var(--tw-trough-shadow);
+}
+
+:global([data-tw-glass]) .section:not([data-striped]) {
+  background-image: var(--tw-glass-bar-gloss);
+  box-shadow:
+    var(--tw-glass-bar-rim),
+    0 0 6px color-mix(in srgb, var(--progress-section-color) var(--tw-glass-bar-glow), transparent);
+}

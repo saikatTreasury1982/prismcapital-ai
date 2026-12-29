@@ -1,0 +1,17 @@
+/* Side-bar sections: the active highlight is one sliding pill (see SideNav.module.css), so an active item has no
+   background of its own; only its text colour changes, fading with the slide. */
+.root {
+  border-radius: var(--tw-radius-md);
+  transition: color 200ms ease;
+}
+
+.root[data-active],
+.root[data-active]:hover {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root {
+    transition: none;
+  }
+}

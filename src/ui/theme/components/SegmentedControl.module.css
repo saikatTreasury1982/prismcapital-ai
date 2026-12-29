@@ -1,0 +1,58 @@
+.root {
+  /* Mantine rounds the selected segment 4px less than the trough, so add 4px: the segment then has the same
+     corners as the buttons, and the trough follows them evenly */
+  --sc-radius: calc(var(--tw-radius-control) + 4px);
+  background: var(--tw-trough-paint);
+  box-shadow: var(--tw-trough-shadow);
+}
+
+.indicator {
+  background: var(--tw-thumb-paint);
+  box-shadow: var(--tw-thumb-shadow);
+}
+
+.label {
+  color: var(--tw-text-muted);
+  font-weight: 600;
+}
+
+.label[data-active],
+.control[data-active] .label {
+  color: var(--tw-text);
+}
+
+/* Glass: the selected label takes the accent colour, as in the self-lit design */
+:global([data-tw-glass]) .label[data-active],
+:global([data-tw-glass]) .control[data-active] .label {
+  color: var(--tw-primary-light-text);
+}
+
+/* ---- Glass, frosted: the selected segment is a see-through pane like a light glass button (Button.module.css): a
+   touch of the theme's colour, the same rim and gloss, with what's under it blurred. Only where the browser can blur;
+   the opaque thumb above stays for the rest, and when the device asks for less transparency. ---- */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :global([data-tw-glass]) .indicator {
+    background:
+      var(--tw-glass-gloss),
+      color-mix(
+        in srgb,
+        color-mix(in srgb, var(--tw-surface), var(--tw-primary-light-text) var(--tw-glass-control-tint-light))
+          var(--tw-glass-control-alpha),
+        transparent
+      );
+    border: 1px solid color-mix(in srgb, var(--tw-primary-light-text) 25%, transparent);
+    -webkit-backdrop-filter: var(--tw-glass-blur);
+    backdrop-filter: var(--tw-glass-blur);
+    box-shadow: var(--tw-glass-lift), var(--tw-glass-button-rim);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :global([data-tw-glass]) .indicator {
+    background: var(--tw-thumb-paint);
+    border: 0;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: var(--tw-thumb-shadow);
+  }
+}

@@ -1,0 +1,5 @@
+/* A soft ring in the theme's primary colour around every avatar, with or without a photo.
+   Drawn outside the circle (box-shadow), so it isn't hidden by the photo or clipped by the avatar's rounding. */
+.root {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tw-primary) 35%, transparent);
+}

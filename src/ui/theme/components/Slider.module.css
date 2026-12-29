@@ -1,0 +1,24 @@
+/* Slider: the progress bar's trough and fill, with a knob made like the switch's */
+.track::before {
+  background: var(--tw-trough-paint);
+  box-shadow: var(--tw-trough-shadow);
+}
+
+.bar {
+  background-color: var(--tw-primary);
+}
+
+.thumb {
+  border: 1px solid color-mix(in srgb, var(--tw-primary) 45%, transparent);
+  background: var(--tw-surface);
+}
+
+:global([data-tw-glass]) .bar {
+  background-image: var(--tw-glass-bar-gloss);
+  box-shadow: var(--tw-glass-bar-rim);
+}
+
+:global([data-tw-glass]) .thumb {
+  background: var(--tw-glass-gloss), var(--tw-glass-control), var(--tw-surface);
+  box-shadow: var(--tw-glass-lift), var(--tw-glass-rim);
+}
