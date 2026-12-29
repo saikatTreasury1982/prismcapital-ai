@@ -112,7 +112,11 @@
   .work { grid-template-columns: minmax(0, 1fr); }
   .chat { order: 2; }
   .msgs { max-height: 260px; }
-  .chips button { min-height: 44px; }
+  .chips button { min-height: 34px; }
+  .chips .mantine-Button-label { padding: 5px 0; }
+  .page .mantine-ActionIcon-root { width: 34px; height: 34px; min-width: 34px; min-height: 34px; }
+  .page :is(.mantine-Button-root, .mantine-ActionIcon-root) { position: relative; overflow: visible; }
+  .page :is(.mantine-Button-root, .mantine-ActionIcon-root)::after { content: ''; position: absolute; inset: -5px; } /* looks smaller, still easy to tap */
   .bar-row { grid-template-columns: 76px minmax(0, 1fr) 76px; gap: 10px; }
   .kpis { gap: 14px 32px; }
   .kpis b { font-size: 22px; }

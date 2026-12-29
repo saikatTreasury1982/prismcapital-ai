@@ -81,7 +81,9 @@ export function PrismApp({ canSignOut }: { canSignOut: boolean }) {
     );
   }
 
+  const toTop = () => window.scrollTo({ top: 0 });
   const go = (to: Spec, said?: string, extra?: string) => {
+    toTop();
     turn.current += 1;
     setBusy(false);
     setSpec(to);
@@ -94,7 +96,7 @@ export function PrismApp({ canSignOut }: { canSignOut: boolean }) {
     const same = !last || topicOf(last) !== topic || JSON.stringify(last) === JSON.stringify(START[topic]);
     go(same ? START[topic] : last, undefined, same ? undefined : 'I have opened this the way you left it.');
   };
-  const leave = () => { turn.current += 1; setBusy(false); setSpec(null); setMessages([]); };
+  const leave = () => { toTop(); turn.current += 1; setBusy(false); setSpec(null); setMessages([]); };
 
   const ask = async (question: string) => {
     const mine = ++turn.current, current = spec;
@@ -115,9 +117,11 @@ export function PrismApp({ canSignOut }: { canSignOut: boolean }) {
     if (!found) {
       if (!current) setSpec(START.pf);
       setMessages((old) => [...old, ...(down ? [{ text: 'I could not reach the AI just now.' }] : []), { text: 'I could not match that to your portfolio data. I can show holdings, closed trades, dividends, deposits and withdrawals, or plan a trade. For example: “profit by year”, “dividends from PM” or “my 5 worst trades”.' }]);
+      setTimeout(() => document.querySelector('.chat')?.scrollIntoView({ block: 'nearest' }), 50); // on a phone the conversation is below the view
       return;
     }
     setSpec(found);
+    toTop();
     setMessages((old) => [...old, ...[...notes, ...speak(found, snap)].map((text) => ({ text }))].slice(-40));
     if (found.kind === 'view') store.write(LAST, { ...store.read(LAST, {}), [topicOf(found)]: found });
   };
