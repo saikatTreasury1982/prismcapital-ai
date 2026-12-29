@@ -1,22 +1,39 @@
 'use client';
 
-import { Button } from '@mantine/core';
-import { useState } from 'react';
+import { Pagination } from '@mantine/core';
+import { useMediaQuery } from '@mantine/hooks';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { Row } from '@/prism/engine';
 
-const FIRST = 50;
+const PER_PAGE = 15;
 
 export function DataTable({ columns, rows, onStock }: { columns: string[]; rows: Row[]; onStock: (ticker: string) => void }) {
-  const [all, setAll] = useState(false);
-  const shown = all ? rows : rows.slice(0, FIRST);
+  const [page, setPage] = useState(1);
+  const [height, setHeight] = useState<number>();
+  const phone = useMediaQuery('(max-width: 40em)');
+  const box = useRef<HTMLDivElement>(null);
+  const pages = Math.ceil(rows.length / PER_PAGE), from = (page - 1) * PER_PAGE;
+  const shown = rows.slice(from, from + PER_PAGE);
+
+  // The last page is often short: keep the first page's height so the page buttons stay where they are
+  useLayoutEffect(() => {
+    if (page === 1 && pages > 1) setHeight(box.current?.offsetHeight);
+  }, [page, pages]);
+
+  // On a phone the page buttons sit below the screen's first view: go back to the top of the table
+  function turnTo(next: number) {
+    setPage(next);
+    if ((box.current?.getBoundingClientRect().top ?? 0) < 0) box.current?.scrollIntoView();
+  }
+
   return (
-    <div className="stack">
-      <div className="scroll">
+    <div className="stack" style={{ gap: 16 }}>
+      <div className="scroll" ref={box} style={{ minHeight: page > 1 ? height : undefined }}>
         <table className={`table${columns.length === 2 ? ' detail' : ''}`}>
           <thead><tr>{columns.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
           <tbody>
             {shown.map((row, i) => (
-              <tr key={i}>
+              <tr key={from + i}>
                 <th scope="row">{row.ticker ? <button type="button" className="link" onClick={() => onStock(row.ticker!)}>{row.head}</button> : row.head}</th>
                 {row.cells.map((cell, k) => <td key={k} className={cell.tone}>{cell.text}</td>)}
               </tr>
@@ -24,7 +41,12 @@ export function DataTable({ columns, rows, onStock }: { columns: string[]; rows:
           </tbody>
         </table>
       </div>
-      {rows.length > shown.length && <div><Button variant="default" onClick={() => setAll(true)}>Show all {rows.length}</Button></div>}
+      {pages > 1 && (
+        <div className="pager">
+          <span className="muted small" aria-live="polite">{from + 1}–{from + shown.length} of {rows.length.toLocaleString('en-GB')}</span>
+          <Pagination total={pages} value={page} onChange={turnTo} size={34} siblings={phone ? 0 : 1} boundaries={1} getControlProps={(control) => ({ 'aria-label': control === 'previous' ? 'Previous page' : 'Next page' })} getItemProps={(n) => ({ 'aria-label': `Page ${n}` })} />
+        </div>
+      )}
     </div>
   );
 }

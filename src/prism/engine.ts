@@ -22,7 +22,7 @@ const plural = (n: number, one: string) => `${n.toLocaleString('en-GB')} ${one}$
 const listOf = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const GROUP_LABEL: Record<string, string> = {
-  stock: 'Stock', asset_type: 'Asset type', year: 'Year', quarter: 'Quarter', month: 'Month', time_held: 'Time held', each: 'Every entry',
+  stock: 'Stock', asset_type: 'Asset type', year: 'Year', quarter: 'Quarter', month: 'Month', time_held: 'Time held', each: 'Transactions',
 };
 const HELD: [string, (days: number) => boolean][] = [
   ['Same day', (d) => d < 1], ['Up to a week', (d) => d >= 1 && d <= 7], ['Up to 3 months', (d) => d > 7 && d <= 91],
@@ -162,7 +162,7 @@ function trades(spec: DataView, snap: Snapshot): Display {
     ...(spec.groupBy !== 'time_held' ? [{ label: 'Did holding longer help?', to: withPart(spec, { groupBy: 'time_held', measure: 'profit' }) }] : []),
     ...(spec.groupBy !== 'year' && !spec.year ? [{ label: 'By year', to: withPart(spec, { groupBy: 'year' }) }] : []),
     ...(spec.groupBy !== 'stock' && !spec.ticker ? [{ label: 'By stock', to: withPart(spec, { groupBy: 'stock' }) }] : []),
-    ...(spec.groupBy !== 'each' ? [{ label: 'List every trade', to: withPart(spec, { groupBy: 'each' }) }] : []),
+    ...(spec.groupBy !== 'each' ? [{ label: 'View all trades', to: withPart(spec, { groupBy: 'each' }) }] : []),
     ...(spec.year || spec.ticker ? [{ label: 'All closed trades', to: dataView('trades', { currency: spec.currency }) }] : []),
   ].slice(0, 3);
 
@@ -170,7 +170,7 @@ function trades(spec: DataView, snap: Snapshot): Display {
     const rows = order(list, (t) => t.profit, spec), some = spec.limit && rows.length < list.length ? tally(rows) : null;
     return {
       title: spec.limit && spec.sort !== 'time' ? `Your ${plural(rows.length, spec.sort === 'low' ? 'worst trade' : 'best trade').replace(/^1 /, '')}${spec.ticker ? `, ${spec.ticker}` : ''}` : title,
-      sub: `${some ? 'Single trades' : 'Every trade'}, ${when}, ${c.label}, before fees`,
+      sub: `${some ? 'Selected trades' : 'All trades'}, ${when}, ${c.label}, before fees`,
       kpis: some ? [{ label: 'These trades', value: signedMoney(c.of(some.profit), c.currency), tone: tone(some.profit) }, { label: `All ${list.length} trades`, value: signedMoney(c.of(all.profit), c.currency), tone: tone(all.profit) }] : kpis, groups: groupsFor(spec),
       columns: ['Stock', 'Bought', 'Sold', 'Held', 'Quantity', 'Buy price', 'Sale price', 'Profit or loss'],
       rows: rows.map((t) => ({ head: t.ticker, ticker: t.ticker, cells: [{ text: day(t.bought_date) }, { text: day(t.sold_date) }, { text: held(t.days_held) }, { text: quantity(t.quantity) }, { text: plain(c.of(t.buy_price), 2) }, { text: plain(c.of(t.sale_price), 2) }, { text: signed(c.of(t.profit), 2), tone: tone(t.profit) }] })),
@@ -259,7 +259,7 @@ function dividends(spec: DataView, snap: Snapshot): Display {
     const byDate = [...list].sort((a, b) => (spec.state === 'due' ? 1 : -1) * paidOn(a).localeCompare(paidOn(b)));
     const rows = order(byDate, (d) => d.amount, spec);
     return {
-      title, sub: `Every payment, ${c.label}`, kpis, groups: spec.state === 'due' ? undefined : groupsFor(spec),
+      title, sub: `All payments, ${c.label}`, kpis, groups: spec.state === 'due' ? undefined : groupsFor(spec),
       columns: ['Stock', 'Ex-dividend date', 'Payment date', 'Per share', 'Shares', 'Amount', 'Status'],
       rows: rows.map((d) => ({ head: d.ticker, ticker: d.ticker, cells: [{ text: day(d.ex_date) }, { text: day(d.pay_date) }, { text: plain(c.of(d.per_share), 2) }, { text: quantity(d.shares) }, { text: plain(c.of(d.amount), 2) }, { text: d.state }] })),
       say: spec.state === 'due' && !spec.ticker ? comingSay : `${plural(list.length, 'payment')}, ${money(c.of(total), c.currency)} in total.`, replies,
@@ -307,7 +307,7 @@ function funding(spec: DataView, snap: Snapshot): Display {
   if (spec.groupBy === 'each') {
     const rows = order(list, (m) => m.aud_amount, spec);
     return {
-      title: 'Every deposit and withdrawal', sub: `${when}, Australian dollars, with the US dollars exchanged`, kpis, groups: groupsFor(spec),
+      title: 'Deposits and withdrawals', sub: `${when}, Australian dollars, with the US dollars exchanged`, kpis, groups: groupsFor(spec),
       columns: ['Date', 'Type', 'AUD', 'USD', 'Rate'],
       rows: rows.map((m) => ({ head: day(m.move_date), cells: [{ text: m.direction }, { text: signed(m.aud_signed, 2), tone: tone(m.aud_signed) }, { text: m.usd_signed == null ? 'Not exchanged' : signed(m.usd_signed, 2) }, { text: m.usd_per_aud ? m.usd_per_aud.toFixed(4) : '–' }] })),
       say: `${plural(list.length, 'movement')}, leaving ${money(all.net, 'AUD')} of your own money in.`, replies,

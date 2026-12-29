@@ -125,3 +125,11 @@
   .form .table th:first-child { white-space: normal; }
 }
 @container (max-width: 520px) { .tiles { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
+
+
+/* Page buttons: flat, with the current page as a glass pane like the selected switch */
+.pager { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.pager .mantine-Pagination-root > * { gap: 4px; }
+.pager .mantine-Pagination-control { font-size: 0.875rem; border: 0.5px solid transparent; border-radius: var(--tw-radius-control); background: none; color: var(--tw-text-muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+.pager .mantine-Pagination-control:hover:not(:disabled) { background: var(--tw-primary-light); color: var(--tw-primary-light-text); }
+.pager .mantine-Pagination-control[data-active] { border-color: color-mix(in srgb, var(--tw-primary) 42%, transparent); background: var(--tw-thumb-paint); box-shadow: var(--tw-glass-lift); color: var(--tw-primary-light-text); }

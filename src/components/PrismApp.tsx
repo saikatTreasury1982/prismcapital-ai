@@ -205,7 +205,7 @@ function ViewPanel({ spec, snap, saved, onChange, onSave }: { spec: Exclude<Spec
         <div className="group-by">
           {spec.kind === 'view' && view.groups && view.groups.length > 1 && (
             <SegmentedControl aria-label="Group by" data={view.groups} value={spec.groupBy}
-              onChange={(g) => onChange(dataView(spec.source, { ...spec, groupBy: g, sort: undefined, limit: null, show: g === 'each' ? 'table' : 'chart' }), g === 'each' ? 'Show every entry' : `By ${GROUP_LABEL[g].toLowerCase()}`)} />
+              onChange={(g) => onChange(dataView(spec.source, { ...spec, groupBy: g, sort: undefined, limit: null, show: g === 'each' ? 'table' : 'chart' }), g === 'each' ? 'Show transactions' : `By ${GROUP_LABEL[g].toLowerCase()}`)} />
           )}
         </div>
         <div className="chips">
