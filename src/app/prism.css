@@ -142,3 +142,11 @@ html { scroll-padding-top: 76px; } /* anything scrolled into view stops below th
   .page .top button { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; } /* never nest a blur inside another */
 }
 @media (prefers-reduced-transparency: reduce) { .top { background: var(--tw-surface); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+
+/* Switches: the selected option is drawn on the option itself, not on Mantine's sliding piece. That piece can stop
+   between two pixels, which blurs its edge. The track gets the same hairline as the buttons. */
+.page .mantine-SegmentedControl-root { padding: 3px; border: 0.5px solid color-mix(in srgb, var(--tw-text) 20%, transparent); }
+.page .mantine-SegmentedControl-indicator { display: none; }
+.page .mantine-SegmentedControl-label { border: 0.5px solid transparent; border-radius: var(--tw-radius-control); }
+.page .mantine-SegmentedControl-label[data-active] { border-color: color-mix(in srgb, var(--tw-primary) 42%, transparent); background: var(--tw-glass-gloss), color-mix(in srgb, var(--tw-primary) 24%, var(--tw-surface)); box-shadow: var(--tw-glass-lift); color: color-mix(in srgb, var(--tw-primary) var(--tw-glass-control-ink), var(--tw-text)); }
