@@ -56,7 +56,7 @@
 @keyframes wait { from { opacity: 0.45; } to { opacity: 0.9; } }
 
 .trough { position: relative; height: 14px; border-radius: 999px; background: var(--tw-trough-paint); box-shadow: var(--tw-trough-shadow); }
-.fill { background-color: var(--c, var(--tw-primary)); background-image: var(--tw-glass-bar-gloss); box-shadow: var(--tw-glass-bar-rim), 0 0 6px color-mix(in srgb, var(--c, var(--tw-primary)) var(--tw-glass-bar-glow), transparent); }
+.fill { background-color: var(--c, var(--tw-primary)); background-image: var(--tw-glass-bar-gloss); box-shadow: var(--tw-glass-bar-rim); }
 .trough .fill { position: absolute; top: 0; bottom: 0; }
 .zero { position: absolute; top: -5px; bottom: -5px; width: 1px; background: var(--tw-text-muted); }
 .bars { display: flex; flex-direction: column; gap: 6px; }
