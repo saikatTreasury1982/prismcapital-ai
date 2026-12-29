@@ -131,9 +131,9 @@ export function PrismApp({ canSignOut }: { canSignOut: boolean }) {
 
   return (
     <Frame right={<>
-      {spec && <Button variant="default" onClick={leave}>All options</Button>}
+      {spec && <Button onClick={leave}>All options</Button>}
       <SchemeButton />
-      {!spec && canSignOut && <Button variant="default" onClick={() => fetch('/api/logout', { method: 'POST' }).then(() => window.location.assign('/login'))}>Sign out</Button>}
+      {!spec && canSignOut && <Button onClick={() => fetch('/api/logout', { method: 'POST' }).then(() => window.location.assign('/login'))}>Sign out</Button>}
     </>}>
       {!spec ? (
         <Home snap={snap} saved={saved} onOpen={open} onAsk={ask} onIdea={go} onForget={(id) => keep(saved.filter((v) => v.id !== id))}
@@ -165,7 +165,7 @@ function SchemeButton() {
   const { setColorScheme } = useMantineColorScheme();
   const dark = useComputedColorScheme('light', { getInitialValueInEffect: true }) === 'dark';
   return (
-    <ActionIcon variant="default" size={36} aria-label={dark ? 'Switch to light' : 'Switch to dark'} onClick={() => setColorScheme(dark ? 'light' : 'dark')}>
+    <ActionIcon variant="filled" size={36} aria-label={dark ? 'Switch to light' : 'Switch to dark'} onClick={() => setColorScheme(dark ? 'light' : 'dark')}>
       <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M9 2.5 A6.5 6.5 0 0 1 9 15.5 Z" fill="currentColor" /></svg>
     </ActionIcon>
   );
@@ -198,7 +198,7 @@ function ViewPanel({ spec, snap, saved, onChange, onSave }: { spec: Exclude<Spec
     <>
       <div className="show-head">
         <div><h1>{view.title}</h1><p className="muted small">{view.sub}</p></div>
-        <Button variant="default" disabled={isSaved} onClick={() => onSave(label)}>{isSaved ? 'Saved' : 'Save this view'}</Button>
+        <Button disabled={isSaved} onClick={() => onSave(label)}>{isSaved ? 'Saved' : 'Save this view'}</Button>
       </div>
       {view.kpis.length > 0 && <div className="kpis">{view.kpis.map((k) => <div key={k.label}><span className="muted small">{k.label}</span><b className={k.tone}>{k.value}</b></div>)}</div>}
       <div className="switches">
@@ -244,7 +244,7 @@ function PlanPanel({ plan, snap, onOpen }: { plan: PlanView; snap: Snapshot; onO
               <div className="field-row" style={{ margin: 0 }}><strong>{s.action} {s.ticker} at {plain(s.target_price, 2)}</strong><span>{percent(s.distance_pct)} away</span></div>
               <div className="trough"><div className="fill" style={{ left: 0, width: `${Math.max(2, 100 - s.distance_pct)}%`, borderRadius: 999 }} /></div>
               {s.notes && <p className="muted small">{s.notes}</p>}
-              {held && <div><Button variant="default" onClick={() => onOpen(to, `Open my ${s.ticker} plan`)}>Open this plan</Button></div>}
+              {held && <div><Button onClick={() => onOpen(to, `Open my ${s.ticker} plan`)}>Open this plan</Button></div>}
             </div>
           );
         })}

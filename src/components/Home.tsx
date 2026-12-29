@@ -78,8 +78,8 @@ export function Home({ snap, saved, onOpen, onAsk, onIdea, onSaved, onForget }: 
           <div className="chips">
             {saved.map((v) => (
               <Button.Group key={v.id}>
-                <Button variant="default" onClick={() => onSaved(v)}>{v.label}</Button>
-                <Button variant="default" px={12} aria-label={`Remove ${v.label}`} onClick={() => onForget(v.id)}>×</Button>
+                <Button onClick={() => onSaved(v)}>{v.label}</Button>
+                <Button px={12} aria-label={`Remove ${v.label}`} onClick={() => onForget(v.id)}>×</Button>
               </Button.Group>
             ))}
           </div>
