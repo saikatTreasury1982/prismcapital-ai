@@ -30,6 +30,6 @@ export function planReduce(snap: Snapshot, ticker: string, percent: number, pric
 
 export function planNew(entry: number, stop: number, goal: number, amount: number) {
   const shares = entry > 0 ? amount / entry : 0, risk = entry - stop, reward = goal - entry;
-  const problem = risk <= 0 ? 'The stop price needs to be below the entry price.' : reward <= 0 ? 'The target price needs to be above the entry price.' : '';
+  const problem = risk <= 0 ? 'The stop price must be below the entry price.' : reward <= 0 ? 'The target price must be above the entry price.' : '';
   return { shares, risk, reward, ratio: problem ? 0 : reward / risk, problem };
 }

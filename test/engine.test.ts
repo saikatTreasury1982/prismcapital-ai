@@ -33,15 +33,15 @@ const kpi = (s: Spec, label: string) => show(s).kpis.find((k) => k.label === lab
 
 // Figures
 assert.equal(kpi(START.pf, 'Value'), 'US$2,000');
-assert.equal(kpi(START.pf, 'Unrealised gain'), 'US$0');
+assert.equal(kpi(START.pf, 'Unrealised P&L'), 'US$0');
 assert.equal(kpi(dataView('holdings', { currency: 'AUD' }), 'Value'), 'A$4,000');
-assert.equal(kpi(START.cl, 'Profit before fees'), '+US$100');
-assert.equal(kpi(dataView('trades', { year: 2026 }), 'Profit before fees'), '+US$50');
+assert.equal(kpi(START.cl, 'Realised P&L (gross)'), '+US$100');
+assert.equal(kpi(dataView('trades', { year: 2026 }), 'Realised P&L (gross)'), '+US$50');
 assert.equal(kpi(START.cl, 'Win rate'), '66.7%');
-assert.equal(kpi(START.dv, 'So far in 2026'), 'US$10'); // counted when paid, not on the ex-dividend date
-assert.equal(kpi(START.ca, 'Net funded'), 'A$800');
-assert.equal(kpi(START.ca, 'Net exchanged to USD'), 'US$650'); // AUD that was never exchanged is left out
-assert.equal(kpi(dataView('funding', { measure: 'rate' }), 'Average, by amount'), '0.6500');
+assert.equal(kpi(START.dv, '2026 to date'), 'US$10'); // counted when paid, not on the ex-dividend date
+assert.equal(kpi(START.ca, 'Net funding'), 'A$800');
+assert.equal(kpi(START.ca, 'Net converted to USD'), 'US$650'); // AUD that was never exchanged is left out
+assert.equal(kpi(dataView('funding', { measure: 'rate' }), 'Weighted average'), '0.6500');
 assert.equal(kpi({ kind: 'cover', year: 2026, show: 'chart', currency: 'USD' }, 'Shortfall'), 'US$10');
 
 // Every combination draws, with no broken text
@@ -50,6 +50,7 @@ for (const source of Object.keys(MEASURES) as Source[]) for (const measure of ME
   const spec = normalise({ kind: 'view', source, measure, groupBy, year, ticker, state, sort, limit, show: 'chart', currency }, known);
   assert(spec);
   assert.doesNotMatch(JSON.stringify(show(spec)), /NaN|undefined|Infinity/);
+  assert.doesNotMatch(JSON.stringify(show(spec)), /\b(I|[Yy]ou|[Yy]our|my)\b/, 'The app states facts and does not chat');
   views += 1;
 }
 
@@ -78,6 +79,9 @@ assert.equal(read('by year', START.cl)?.groupBy, 'year');
 assert.deepEqual([read('profit by year')?.source, read('profit by year')?.groupBy], ['trades', 'year']);
 assert.equal(read('my unrealised profit')?.source, 'holdings');
 assert.equal(read('my realised profit')?.source, 'trades');
+assert.deepEqual([read('bottom 5 trades')?.sort, read('bottom 5 trades')?.limit, read('top 10 trades')?.limit], ['low', 5, 10]);
+assert.deepEqual([read('realised P&L by year')?.source, read('realised P&L by year')?.groupBy], ['trades', 'year']);
+assert.equal(read('dividends versus losses, 2025')?.kind, 'cover');
 assert.equal(read('sing me a song'), null);
 
 console.log(`All checks passed, ${views.toLocaleString('en-GB')} view combinations drawn.`);

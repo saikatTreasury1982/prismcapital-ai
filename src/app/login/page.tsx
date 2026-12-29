@@ -45,7 +45,7 @@ export default function LoginPage() {
       if (response.ok) return window.location.assign('/');
       setError((await response.json()).error);
     } catch {
-      setError('No connection. Please try again.');
+      setError('Connection failed. Please try again.');
     }
     setBusy(false);
     field.current?.select(); // ready to type it again
@@ -58,7 +58,7 @@ export default function LoginPage() {
         <div className="door-head">
           <PrismMark size={52} />
           <h1>Prism Capital</h1>
-          <p className="muted">See your portfolio clearly</p>
+          <p className="muted">Portfolio analysis and planning</p>
         </div>
         <form onSubmit={signIn}>
           <input type="text" name="username" autoComplete="username" value="Prism Capital" readOnly hidden /> {/* password managers save under this name */}

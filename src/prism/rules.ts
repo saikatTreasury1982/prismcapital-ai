@@ -20,13 +20,13 @@ export function readSimply(question: string, current: Spec | null, snap: Snapsho
   const currency = has(/\baud\b|australian/) ? 'AUD' : has(/\busd\b|us dollar/) ? 'USD' : undefined;
   const show = has(/table|figures/) ? 'table' : has(/chart|graph/) ? 'chart' : undefined;
   const groupBy = has(/by stock|each stock|per stock|by company/) ? 'stock' : has(/by asset|asset type|by type/) ? 'asset_type' : has(/quarter/) ? 'quarter' : has(/month(?!s)/) ? 'month' : has(/by year|each year|yearly|annual/) ? 'year' : has(/held|holding longer|hold longer|time held/) ? 'time_held' : has(/\blist\b|every/) ? 'each' : undefined;
-  const limit = q.match(/\b(?:top|best|worst|last|biggest|largest)\s+(\d{1,2})\b|\b(\d{1,2})\s+(?:best|worst|biggest|largest)\b/);
+  const limit = q.match(/\b(?:top|best|bottom|worst|last|biggest|largest)\s+(\d{1,2})\b|\b(\d{1,2})\s+(?:best|worst|biggest|largest)\b/);
   const part: Partial<DataView> = {
     ...(groupBy && { groupBy }), ...(year && { year }), ...(ticker && { ticker }), ...(currency && { currency }), ...(show && { show }),
-    ...(limit && { limit: +(limit[1] ?? limit[2]) }), ...(has(/worst|lowest|smallest/) ? { sort: 'low' as const } : has(/best|top|highest|biggest|largest/) ? { sort: 'high' as const } : {}),
+    ...(limit && { limit: +(limit[1] ?? limit[2]) }), ...(has(/worst|bottom|weakest|lowest|smallest/) ? { sort: 'low' as const } : has(/best|top|highest|biggest|largest/) ? { sort: 'high' as const } : {}),
   };
 
-  if (has(/(cover|offset|against).*loss|loss.*(cover|offset).*dividend/)) return { kind: 'cover', year: year ?? thisYear, show: show ?? 'chart', currency: currency ?? 'USD' };
+  if (has(/(cover|offset|against|versus|\bvs\b).*loss|loss.*(cover|offset).*dividend/)) return { kind: 'cover', year: year ?? thisYear, show: show ?? 'chart', currency: currency ?? 'USD' };
   const percent = q.match(/(\d{1,3})\s*(?:%|per ?cent)/)?.[1], amount = q.match(/\$\s?([\d][\d,.]*)/)?.[1]?.replace(/,/g, '') ?? question.replace(/,/g, '').match(/\$\s?(\d+)/)?.[1];
   if (has(/\b(trim|sell|reduce|cut)\b/) && ticker) return planView({ action: 'reduce', ticker, percent: percent ? +percent : null, into: second });
   if (has(/\b(buy|add|invest|top up)\b/)) return planView({ action: ticker ? 'add' : 'choose', ticker, amount: amount ? +amount : null });

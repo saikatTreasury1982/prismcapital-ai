@@ -36,23 +36,23 @@ export function Home({ snap, saved, onOpen, onAsk, onIdea, onSaved, onForget }: 
   const closest = [...snap.plans].sort((a, b) => a.distance_pct - b.distance_pct)[0];
 
   const tiles: { id: Exclude<Topic, 'x'>; big: string; note: string; marks: Mark[] }[] = [
-    { id: 'pf', big: money(value, 'USD'), note: `${money(Math.abs(gain), 'USD')} ${gain < 0 ? 'below' : 'above'} what you paid`, marks: strip(snap.positions.map((p, i) => [p.value, shade(i)])) },
-    { id: 'ca', big: money(net, 'AUD'), note: 'Your own money in, after withdrawals', marks: columns(lastBars(dataView('funding', { measure: 'net' }), snap, 12)) },
-    { id: 'dv', big: money(received, 'USD'), note: `Received in ${year}.${next ? ` Next: ${day(next.ex_date).slice(0, -5)}, ${next.ticker}` : ''}`, marks: columns(lastBars(START.dv, snap, 12)) },
-    { id: 'op', big: `${snap.positions.length} holding${snap.positions.length === 1 ? '' : 's'}`, note: best ? `Best performer: ${best.ticker}, ${signedPercent(best.gain_pct)}` : 'Nothing held at the moment', marks: columns([...snap.positions].sort((a, b) => b.gain_pct - a.gain_pct).map((p) => p.gain_pct)) },
-    { id: 'cl', big: signedMoney(profit, 'USD'), note: `Before fees. Won ${won} of ${won + lost} trades`, marks: strip([[won, 'var(--pr-gain)'], [lost, 'var(--pr-loss)']]) },
-    { id: 'plan', big: snap.plans.length ? `${snap.plans.length} saved plan${snap.plans.length === 1 ? '' : 's'}` : 'Plan a trade', note: closest ? `${closest.ticker} is ${percent(closest.distance_pct)} from your ${closest.action === 'Buy' ? 'buy' : 'sale'} price` : 'Buy, reduce or move money between stocks', marks: closest ? strip([[Math.max(0, 100 - closest.distance_pct), MAIN], [Math.min(100, closest.distance_pct), 'var(--tw-track)']]) : [] },
+    { id: 'pf', big: money(value, 'USD'), note: `Unrealised P&L: ${signedMoney(gain, 'USD')}`, marks: strip(snap.positions.map((p, i) => [p.value, shade(i)])) },
+    { id: 'ca', big: money(net, 'AUD'), note: 'Net funding to date', marks: columns(lastBars(dataView('funding', { measure: 'net' }), snap, 12)) },
+    { id: 'dv', big: money(received, 'USD'), note: `Received in ${year}.${next ? ` Next ex-date: ${day(next.ex_date).slice(0, -5)}, ${next.ticker}` : ''}`, marks: columns(lastBars(START.dv, snap, 12)) },
+    { id: 'op', big: `${snap.positions.length} position${snap.positions.length === 1 ? '' : 's'}`, note: best ? `Best performer: ${best.ticker}, ${signedPercent(best.gain_pct)}` : 'No open positions', marks: columns([...snap.positions].sort((a, b) => b.gain_pct - a.gain_pct).map((p) => p.gain_pct)) },
+    { id: 'cl', big: signedMoney(profit, 'USD'), note: `Realised P&L (gross).${won + lost ? ` Win rate: ${percent((won / (won + lost)) * 100)}` : ''}`, marks: strip([[won, 'var(--pr-gain)'], [lost, 'var(--pr-loss)']]) },
+    { id: 'plan', big: snap.plans.length ? `${snap.plans.length} saved plan${snap.plans.length === 1 ? '' : 's'}` : 'Plan a trade', note: closest ? `${closest.ticker}: ${percent(closest.distance_pct)} from target ${closest.action === 'Buy' ? 'buy' : 'sale'} price` : 'Model a purchase, reduction or reallocation', marks: closest ? strip([[Math.max(0, 100 - closest.distance_pct), MAIN], [Math.min(100, closest.distance_pct), 'var(--tw-track)']]) : [] },
   ];
 
   const ideas: [string, Spec][] = [
-    [`Did dividends cover my losses in ${year}?`, { kind: 'cover', year: +year, show: 'chart', currency: 'USD' }],
-    ['My 10 best trades', dataView('trades', { groupBy: 'each', sort: 'high', limit: 10 })],
+    [`Dividends versus losses, ${year}`, { kind: 'cover', year: +year, show: 'chart', currency: 'USD' }],
+    ['Top 10 trades', dataView('trades', { groupBy: 'each', sort: 'high', limit: 10 })],
     ['Portfolio value in AUD', dataView('holdings', { currency: 'AUD' })],
   ];
 
   return (
     <main className="stack" style={{ gap: 28 }}>
-      <h1 style={{ fontSize: 32, lineHeight: 1.2, marginTop: 12 }}>What would you like to see?</h1>
+      <h1 style={{ fontSize: 32, lineHeight: 1.2, marginTop: 12 }}>Investment summary</h1>
       <div className="tiles">
         {tiles.map((t) => (
           <button type="button" key={t.id} className="tile" onClick={() => onOpen(t.id)}>
@@ -66,14 +66,14 @@ export function Home({ snap, saved, onOpen, onAsk, onIdea, onSaved, onForget }: 
         ))}
       </div>
       <section className="stack">
-        <h2>Or ask in your own words</h2>
-        <AskBar label="Ask about your portfolio" placeholder={best ? `For example, how is ${shortName(best.name)} doing?` : 'For example, my profit by year'} button="Ask" onAsk={onAsk} />
+        <h2>Ask Prism</h2>
+        <AskBar label="Ask a question about the portfolio" placeholder={best ? `e.g. ${shortName(best.name)} performance, or realised P&L by year` : 'e.g. realised P&L by year'} button="Ask" onAsk={onAsk} />
         <div className="chips">
           {ideas.map(([label, spec]) => <Button key={label} variant="light" onClick={() => onIdea(spec, label)}>{label}</Button>)}
         </div>
       </section>
       <section className="stack">
-        <h2>Your saved views</h2>
+        <h2>Saved views</h2>
         {saved.length ? (
           <div className="chips">
             {saved.map((v) => (
@@ -83,7 +83,7 @@ export function Home({ snap, saved, onOpen, onAsk, onIdea, onSaved, onForget }: 
               </Button.Group>
             ))}
           </div>
-        ) : <p className="muted">Save any view and it will appear here, with current figures each time you open it.</p>}
+        ) : <p className="muted">Saved views appear here and always show current figures.</p>}
       </section>
     </main>
   );

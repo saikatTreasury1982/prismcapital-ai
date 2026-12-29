@@ -22,11 +22,11 @@ const plural = (n: number, one: string) => `${n.toLocaleString('en-GB')} ${one}$
 const listOf = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const GROUP_LABEL: Record<string, string> = {
-  stock: 'Stock', asset_type: 'Asset type', year: 'Year', quarter: 'Quarter', month: 'Month', time_held: 'Time held', each: 'Transactions',
+  stock: 'Stock', asset_type: 'Asset type', year: 'Year', quarter: 'Quarter', month: 'Month', time_held: 'Holding period', each: 'Transactions',
 };
 const HELD: [string, (days: number) => boolean][] = [
-  ['Same day', (d) => d < 1], ['Up to a week', (d) => d >= 1 && d <= 7], ['Up to 3 months', (d) => d > 7 && d <= 91],
-  ['Up to a year', (d) => d > 91 && d <= 365], ['Over a year', (d) => d > 365],
+  ['Intraday', (d) => d < 1], ['1–7 days', (d) => d >= 1 && d <= 7], ['8 days–3 months', (d) => d > 7 && d <= 91],
+  ['3–12 months', (d) => d > 91 && d <= 365], ['Over 12 months', (d) => d > 365],
 ];
 
 /* ---------- Periods ---------- */
@@ -57,7 +57,7 @@ export type Converter = { currency: Currency; of: (usd: number) => number; label
 export function converter(snap: Snapshot, wanted: Currency): Converter {
   if (wanted === 'AUD' && snap.fx) {
     const { usdPerAud, asOf } = snap.fx;
-    return { currency: 'AUD', of: (usd) => usd / usdPerAud, label: `Australian dollars at ${usdPerAud.toFixed(4)}, the rate on ${day(asOf)}` };
+    return { currency: 'AUD', of: (usd) => usd / usdPerAud, label: `Australian dollars at ${usdPerAud.toFixed(4)} (rate as of ${day(asOf)})` };
   }
   return { currency: 'USD', of: (usd) => usd, label: 'US dollars' };
 }
@@ -66,9 +66,9 @@ export function converter(snap: Snapshot, wanted: Currency): Converter {
 function forChart<T>(sorted: T[], value: (x: T) => number, isSigned: boolean, what: string): { shown: T[]; note?: string } {
   if (sorted.length <= 12) return { shown: sorted };
   if (isSigned && sorted.some((x) => value(x) < 0) && sorted.some((x) => value(x) > 0)) {
-    return { shown: [...sorted.slice(0, 6), ...sorted.slice(-6)], note: `Showing the first 6 and last 6 of ${sorted.length} ${what}. The table has them all.` };
+    return { shown: [...sorted.slice(0, 6), ...sorted.slice(-6)], note: `Showing the first 6 and last 6 of ${sorted.length} ${what}. The table view lists all.` };
   }
-  return { shown: sorted.slice(0, 12), note: `Showing 12 of ${sorted.length} ${what}. The table has them all.` };
+  return { shown: sorted.slice(0, 12), note: `Showing 12 of ${sorted.length} ${what}. The table view lists all.` };
 }
 function order<T>(list: T[], value: (x: T) => number, spec: DataView): T[] {
   const sorted = spec.sort === 'time' ? list : [...list].sort((a, b) => (spec.sort === 'low' ? value(a) - value(b) : value(b) - value(a)));
@@ -89,12 +89,12 @@ const nothing = (title: string, sub: string, say: string, replies: Reply[]): Dis
 /* ---------- Holdings ---------- */
 function holdings(spec: DataView, snap: Snapshot): Display {
   const c = converter(snap, spec.currency), all = snap.positions;
-  if (!all.length) return nothing('Your holdings', '', 'You have no open positions.', []);
+  if (!all.length) return nothing('Open positions', '', 'There are no open positions.', []);
   const value = sum(all, (p) => p.value), cost = sum(all, (p) => p.cost), gain = value - cost;
   const overview: Kpi[] = [
     { label: 'Value', value: money(c.of(value), c.currency) },
     { label: 'Cost', value: money(c.of(cost), c.currency) },
-    { label: 'Unrealised gain', value: signedMoney(c.of(gain), c.currency), tone: tone(gain) },
+    { label: 'Unrealised P&L', value: signedMoney(c.of(gain), c.currency), tone: tone(gain) },
   ];
 
   if (spec.groupBy === 'asset_type') {
@@ -104,12 +104,13 @@ function holdings(spec: DataView, snap: Snapshot): Display {
     const of = (g: (typeof groups)[number]) => (spec.measure === 'gain' ? g.gain : spec.measure === 'gain_pct' ? (g.gain / g.cost) * 100 : spec.measure === 'days_held' ? g.days : g.value);
     const sorted = order(groups, of, spec), top = [...groups].sort((a, b) => b.value - a.value)[0];
     return {
-      title: spec.measure === 'value' ? 'How your money is spread' : 'Your holdings by asset type', sub: `By asset type, ${c.label}`, kpis: overview, groups: groupsFor(spec),
+      title: spec.measure === 'value' ? 'Portfolio allocation' : 'Open positions by asset type',
+      sub: `${{ value: 'Portfolio weight', gain: 'Unrealised profit or loss', gain_pct: 'Return since purchase', days_held: 'Average holding period' }[spec.measure]}, by asset type, ${c.label}`, kpis: overview, groups: groupsFor(spec),
       chart: { kind: 'bar', signed: spec.measure.startsWith('gain'), items: sorted.map((g) => ({ label: g.label, value: of(g), text: spec.measure === 'value' ? percent((g.value / value) * 100) : spec.measure === 'gain' ? signed(c.of(g.gain)) : spec.measure === 'gain_pct' ? signedPercent((g.gain / g.cost) * 100) : held(Math.round(g.days)) })) },
-      columns: ['Asset type', 'Holdings', 'Value', 'Share', 'Gain or loss'],
+      columns: ['Asset type', 'Positions', 'Value', 'Weight', 'Unrealised P&L'],
       rows: sorted.map((g) => ({ head: g.label, cells: [{ text: String(g.list.length) }, { text: plain(c.of(g.value)) }, { text: percent((g.value / value) * 100) }, { text: signed(c.of(g.gain)), tone: tone(g.gain) }] })),
-      say: `${top.label} is your largest group, at ${percent((top.value / value) * 100)} of the portfolio.`,
-      replies: [{ label: 'By stock', to: withPart(spec, { groupBy: 'stock' }) }, { label: 'What drove the gain', to: withPart(spec, { groupBy: 'stock', measure: 'gain' }) }],
+      say: `${top.label} is the largest allocation, at ${percent((top.value / value) * 100)} of the portfolio.`,
+      replies: [{ label: 'By stock', to: withPart(spec, { groupBy: 'stock' }) }, { label: 'Unrealised P&L', to: withPart(spec, { groupBy: 'stock', measure: 'gain' }) }],
     };
   }
 
@@ -117,27 +118,27 @@ function holdings(spec: DataView, snap: Snapshot): Display {
   const sorted = order(all, (p) => p[key], spec);
   const best = [...all].sort((a, b) => b[key] - a[key])[0], down = all.filter((p) => p.gain < 0);
   const text = (p: (typeof all)[number]) => (key === 'value' ? percent(p.weight_pct) : spec.measure === 'gain' ? signed(c.of(p.gain)) : spec.measure === 'gain_pct' ? signedPercent(p.gain_pct) : held(p.days_held));
-  const belowCost = down.length ? `${listOf(down.map((p) => p.ticker))} ${down.length === 1 ? 'is' : 'are'} below cost.` : 'None of your holdings is below cost.';
+  const belowCost = down.length ? `${listOf(down.map((p) => p.ticker))} ${down.length === 1 ? 'is' : 'are'} trading below cost.` : 'No positions are trading below cost.';
   return {
-    title: { value: 'How your money is spread', gain: 'What drove the gain', gain_pct: 'Your holdings, ranked by gain', days_held: 'How long you have held each stock' }[spec.measure]!,
-    sub: `${{ value: 'Share of portfolio value', gain: 'Gain or loss not yet sold', gain_pct: 'Change since purchase', days_held: 'Since the position was opened' }[spec.measure]}, by stock, ${c.label}`,
+    title: { value: 'Portfolio allocation', gain: 'Unrealised P&L by position', gain_pct: 'Open positions by return', days_held: 'Holding period by position' }[spec.measure]!,
+    sub: `${{ value: 'Portfolio weight', gain: 'Unrealised profit or loss', gain_pct: 'Return since purchase', days_held: 'Time since the position was opened' }[spec.measure]}, by stock, ${c.label}`,
     kpis: overview, groups: groupsFor(spec),
     chart: { kind: 'bar', signed: spec.measure.startsWith('gain'), items: sorted.map((p) => ({ label: p.ticker, ticker: p.ticker, value: p[key], text: text(p) })) },
-    columns: ['Stock', 'Shares', 'Average cost', 'Price', 'Value', 'Share', 'Gain or loss', 'Change', 'Held'],
+    columns: ['Stock', 'Shares', 'Average cost', 'Price', 'Value', 'Weight', 'Unrealised P&L', 'Return', 'Holding period'],
     rows: sorted.map((p) => ({ head: p.ticker, ticker: p.ticker, cells: [
       { text: quantity(p.shares) }, { text: plain(c.of(p.avg_cost), 2) }, { text: plain(c.of(p.price), 2) }, { text: plain(c.of(p.value)) }, { text: percent(p.weight_pct) },
       { text: signed(c.of(p.gain)), tone: tone(p.gain) }, { text: signedPercent(p.gain_pct), tone: tone(p.gain) }, { text: held(p.days_held) },
     ] })),
     say: {
-      value: `Your holdings are worth ${money(c.of(value), c.currency)}, ${money(Math.abs(c.of(gain)), c.currency)} ${gain < 0 ? 'less' : 'more'} than you paid. ${best.ticker} is the largest, at ${percent(best.weight_pct)}.`,
-      gain: `${best.ticker} has added the most, ${money(c.of(best.gain), c.currency)}. ${belowCost}`,
-      gain_pct: `${best.ticker} leads, ${best.gain < 0 ? 'down' : 'up'} ${percent(Math.abs(best.gain_pct))} since you bought it. ${belowCost}`,
-      days_held: `You have held ${best.ticker} the longest, ${held(best.days_held).toLowerCase()}.`,
+      value: `Portfolio value is ${money(c.of(value), c.currency)}, with an unrealised ${gain < 0 ? 'loss' : 'gain'} of ${money(Math.abs(c.of(gain)), c.currency)}. ${best.ticker} is the largest position at ${percent(best.weight_pct)}.`,
+      gain: `${best.ticker} contributes the most, at ${signedMoney(c.of(best.gain), c.currency)}. ${belowCost}`,
+      gain_pct: `${best.ticker} has the highest return at ${signedPercent(best.gain_pct)}. ${belowCost}`,
+      days_held: `${best.ticker} has the longest holding period, at ${held(best.days_held).toLowerCase()}.`,
     }[spec.measure]!,
-    ask: spec.measure === 'value' ? 'Shall I show what drove the gain, or group this by asset type?' : 'Select any stock to see everything about it.',
+    ask: spec.measure === 'value' ? undefined : 'Select a stock for its full summary.',
     replies: spec.measure === 'value'
-      ? [{ label: 'What drove the gain', to: withPart(spec, { measure: 'gain' }) }, { label: 'By asset type', to: withPart(spec, { groupBy: 'asset_type' }) }]
-      : [{ label: 'How my money is spread', to: withPart(spec, { measure: 'value' }) }, ...(spec.measure === 'gain_pct' ? [{ label: 'Gain in dollars', to: withPart(spec, { measure: 'gain' }) }] : [{ label: 'Gain in per cent', to: withPart(spec, { measure: 'gain_pct' }) }])],
+      ? [{ label: 'Unrealised P&L', to: withPart(spec, { measure: 'gain' }) }, { label: 'By asset type', to: withPart(spec, { groupBy: 'asset_type' }) }]
+      : [{ label: 'Portfolio allocation', to: withPart(spec, { measure: 'value' }) }, ...(spec.measure === 'gain_pct' ? [{ label: 'P&L by value', to: withPart(spec, { measure: 'gain' }) }] : [{ label: 'Return (%)', to: withPart(spec, { measure: 'gain_pct' }) }])],
   };
 }
 
@@ -149,17 +150,17 @@ const tally = (list: Trade[]) => {
 function trades(spec: DataView, snap: Snapshot): Display {
   const c = converter(snap, spec.currency);
   const list = snap.trades.filter((t) => (!spec.year || t.sold_year === spec.year) && (!spec.ticker || t.ticker === spec.ticker));
-  const title = `${spec.measure === 'win_rate' ? 'Win rate on closed trades' : spec.measure === 'count' ? 'Number of closed trades' : spec.measure === 'proceeds' ? 'Sale proceeds' : 'Profit and loss on closed trades'}${spec.ticker ? `, ${spec.ticker}` : ''}`;
+  const title = `${spec.measure === 'win_rate' ? 'Win rate' : spec.measure === 'count' ? 'Closed trades' : spec.measure === 'proceeds' ? 'Sale proceeds' : 'Realised P&L'}${spec.ticker ? `, ${spec.ticker}` : ''}`;
   const when = span(list.map((t) => t.sold_date), spec.year);
-  if (!list.length) return nothing(title, when, `There are no closed trades${spec.ticker ? ` for ${spec.ticker}` : ''}${spec.year ? ` in ${spec.year}` : ''}.`, [{ label: 'All closed trades', to: dataView('trades', { currency: spec.currency }) }]);
+  if (!list.length) return nothing(title, when, `No closed trades to display${spec.ticker ? ` for ${spec.ticker}` : ''}${spec.year ? ` in ${spec.year}` : ''}.`, [{ label: 'All closed trades', to: dataView('trades', { currency: spec.currency }) }]);
   const all = tally(list);
   const kpis: Kpi[] = [
-    { label: 'Profit before fees', value: signedMoney(c.of(all.profit), c.currency), tone: tone(all.profit) },
-    { label: 'Won', value: `${all.won} of ${all.won + all.lost}` }, { label: 'Win rate', value: percent(all.rate) }, { label: 'Trades closed', value: all.n.toLocaleString('en-GB') },
+    { label: 'Realised P&L (gross)', value: signedMoney(c.of(all.profit), c.currency), tone: tone(all.profit) },
+    { label: 'Profitable trades', value: `${all.won} of ${all.won + all.lost}` }, { label: 'Win rate', value: percent(all.rate) }, { label: 'Closed trades', value: all.n.toLocaleString('en-GB') },
   ];
-  const result = `You closed ${plural(all.n, 'trade')}${spec.ticker ? ` in ${spec.ticker}` : ''}${spec.year ? ` in ${spec.year}` : ''}, ${all.profit < 0 ? 'losing' : 'making'} ${money(Math.abs(c.of(all.profit)), c.currency)} before fees.`;
+  const result = `${plural(all.n, `${spec.ticker ? `${spec.ticker} ` : ''}trade`)} closed${spec.year ? ` in ${spec.year}` : ''}, with a gross realised ${all.profit < 0 ? 'loss' : 'profit'} of ${money(Math.abs(c.of(all.profit)), c.currency)}.`;
   const narrow: Reply[] = [
-    ...(spec.groupBy !== 'time_held' ? [{ label: 'Did holding longer help?', to: withPart(spec, { groupBy: 'time_held', measure: 'profit' }) }] : []),
+    ...(spec.groupBy !== 'time_held' ? [{ label: 'By holding period', to: withPart(spec, { groupBy: 'time_held', measure: 'profit' }) }] : []),
     ...(spec.groupBy !== 'year' && !spec.year ? [{ label: 'By year', to: withPart(spec, { groupBy: 'year' }) }] : []),
     ...(spec.groupBy !== 'stock' && !spec.ticker ? [{ label: 'By stock', to: withPart(spec, { groupBy: 'stock' }) }] : []),
     ...(spec.groupBy !== 'each' ? [{ label: 'View all trades', to: withPart(spec, { groupBy: 'each' }) }] : []),
@@ -169,12 +170,12 @@ function trades(spec: DataView, snap: Snapshot): Display {
   if (spec.groupBy === 'each') {
     const rows = order(list, (t) => t.profit, spec), some = spec.limit && rows.length < list.length ? tally(rows) : null;
     return {
-      title: spec.limit && spec.sort !== 'time' ? `Your ${plural(rows.length, spec.sort === 'low' ? 'worst trade' : 'best trade').replace(/^1 /, '')}${spec.ticker ? `, ${spec.ticker}` : ''}` : title,
+      title: spec.limit && spec.sort !== 'time' ? `${spec.sort === 'low' ? 'Bottom' : 'Top'} ${plural(rows.length, 'trade').replace(/^1 /, '')}${spec.ticker ? `, ${spec.ticker}` : ''}` : title,
       sub: `${some ? 'Selected trades' : 'All trades'}, ${when}, ${c.label}, before fees`,
-      kpis: some ? [{ label: 'These trades', value: signedMoney(c.of(some.profit), c.currency), tone: tone(some.profit) }, { label: `All ${list.length} trades`, value: signedMoney(c.of(all.profit), c.currency), tone: tone(all.profit) }] : kpis, groups: groupsFor(spec),
-      columns: ['Stock', 'Bought', 'Sold', 'Held', 'Quantity', 'Buy price', 'Sale price', 'Profit or loss'],
+      kpis: some ? [{ label: 'Selected trades', value: signedMoney(c.of(some.profit), c.currency), tone: tone(some.profit) }, { label: `All ${list.length} trades`, value: signedMoney(c.of(all.profit), c.currency), tone: tone(all.profit) }] : kpis, groups: groupsFor(spec),
+      columns: ['Stock', 'Bought', 'Sold', 'Holding period', 'Quantity', 'Purchase price', 'Sale price', 'Realised P&L'],
       rows: rows.map((t) => ({ head: t.ticker, ticker: t.ticker, cells: [{ text: day(t.bought_date) }, { text: day(t.sold_date) }, { text: held(t.days_held) }, { text: quantity(t.quantity) }, { text: plain(c.of(t.buy_price), 2) }, { text: plain(c.of(t.sale_price), 2) }, { text: signed(c.of(t.profit), 2), tone: tone(t.profit) }] })),
-      say: some ? `Together these ${some.n} trades ${some.profit < 0 ? 'lost' : 'made'} ${money(Math.abs(c.of(some.profit)), c.currency)} before fees.` : result, replies: narrow,
+      say: some ? `${some.n === 1 ? 'Gross' : 'Combined gross'} ${some.profit < 0 ? 'loss' : 'profit'} on ${some.n === 1 ? 'this trade' : `these ${some.n} trades`}: ${money(Math.abs(c.of(some.profit)), c.currency)}.` : result, replies: narrow,
     };
   }
 
@@ -192,12 +193,12 @@ function trades(spec: DataView, snap: Snapshot): Display {
     chart: period
       ? { kind: 'col', signed: isSigned, items: shown.map((g) => ({ label: g.label, value: isMoney ? c.of(of(g)) : of(g), text: text(g), short: isMoney ? short(c.of(of(g))) : text(g) })) }
       : { kind: 'bar', signed: isSigned, items: shown.map((g) => ({ label: g.label, ticker: spec.groupBy === 'stock' ? g.label : undefined, value: of(g), text: text(g) })) },
-    columns: [GROUP_LABEL[spec.groupBy], 'Trades', 'Won', 'Lost', 'Win rate', 'Profit or loss'],
+    columns: [GROUP_LABEL[spec.groupBy], 'Trades', 'Profitable', 'Loss-making', 'Win rate', 'Realised P&L'],
     rows: sorted.map((g) => ({ head: g.label, ticker: spec.groupBy === 'stock' ? g.label : undefined, cells: [{ text: String(g.n) }, { text: String(g.won) }, { text: String(g.lost) }, { text: g.won + g.lost ? percent(g.rate, 0) : '–' }, { text: signed(c.of(g.profit)), tone: tone(g.profit) }] })),
     say: groups.length < 2 ? result
-      : spec.groupBy === 'time_held' ? `Trades held ${best.label.toLowerCase()} made the most, ${money(c.of(best.profit), c.currency)} from ${plural(best.n, 'trade')}. ${worst.profit < 0 ? `Those held ${worst.label.toLowerCase()} lost ${money(Math.abs(c.of(worst.profit)), c.currency)} overall.` : 'Every group made money overall.'}`
-      : `${result} ${period ? 'The best' : 'Your best'} ${GROUP_LABEL[spec.groupBy].toLowerCase()} was ${best.label} and the weakest was ${worst.label}.`,
-    ask: spec.groupBy === 'stock' ? 'Would you like to see whether holding longer helped?' : undefined,
+      : spec.groupBy === 'time_held' ? `Strongest holding period: ${best.label}, at ${signedMoney(c.of(best.profit), c.currency)} from ${plural(best.n, 'trade')}. ${worst.profit < 0 ? `Weakest: ${worst.label}, at ${signedMoney(c.of(worst.profit), c.currency)}.` : 'All holding periods were profitable overall.'}`
+      : period ? `${result} ${best.label} was the strongest ${period} and ${worst.label} the weakest.`
+      : `${result} ${best.label} contributed the most and ${worst.label} the least.`,
     replies: narrow,
   };
 }
@@ -223,37 +224,37 @@ function dividends(spec: DataView, snap: Snapshot): Display {
   if (spec.measure === 'yield') {
     const total = yieldOn(snap), rows = order(snap.positions.map((p) => ({ p, y: shareYield(snap, p) })), (x) => x.y.cost, spec);
     const recent = snap.positions.filter((p) => p.days_held < 365).map((p) => p.ticker);
-    if (!rows.length) return nothing('Dividend yield', '', 'You have no open positions.', []);
+    if (!rows.length) return nothing('Dividend yield', '', 'There are no open positions.', []);
     return {
-      title: 'Dividend yield by stock', sub: 'Dividends per share over the last 12 months, against your average cost',
-      kpis: [{ label: 'Yield on cost', value: percent(total.cost, 2) }, { label: 'Yield on value', value: percent(total.value, 2) }, { label: 'Last 12 months', value: money(c.of(total.paid), c.currency) }],
+      title: 'Dividend yield by stock', sub: 'Trailing 12-month dividends per share, against average cost',
+      kpis: [{ label: 'Yield on cost', value: percent(total.cost, 2) }, { label: 'Yield on value', value: percent(total.value, 2) }, { label: 'Dividends, last 12 months', value: money(c.of(total.paid), c.currency) }],
       chart: { kind: 'bar', signed: false, items: rows.map(({ p, y }) => ({ label: p.ticker, ticker: p.ticker, value: y.cost, text: percent(y.cost, 2) })) },
-      columns: ['Stock', 'Received in 12 months', 'Per share', 'Yield on cost', 'Yield on value'],
+      columns: ['Stock', 'Dividends, 12 months', 'Per share', 'Yield on cost', 'Yield on value'],
       rows: rows.map(({ p, y }) => ({ head: p.ticker, ticker: p.ticker, cells: [{ text: plain(c.of(y.paid), 2) }, { text: plain(c.of(y.perShare), 2) }, { text: percent(y.cost, 2) }, { text: percent(y.value, 2) }] })),
-      note: recent.length ? `${listOf(recent)} ${recent.length === 1 ? 'was' : 'were'} bought within the last 12 months, so ${recent.length === 1 ? 'its yield looks' : 'their yields look'} lower than a full year would show.` : undefined,
-      say: `Your holdings yielded ${percent(total.cost, 2)} on what you paid over the last 12 months. ${rows[0].p.ticker} is ${spec.sort === 'low' ? 'the lowest' : 'the highest'}, at ${percent(rows[0].y.cost, 2)}.`,
-      replies: [{ label: 'What I have received', to: dataView('dividends', { currency: spec.currency }) }, { label: 'What is coming next', to: dataView('dividends', { state: 'due', groupBy: 'each', currency: spec.currency }) }],
+      note: recent.length ? `${listOf(recent)} ${recent.length === 1 ? 'has' : 'have'} been held for less than 12 months, so the ${recent.length === 1 ? 'yield shown understates' : 'yields shown understate'} a full year.` : undefined,
+      say: `Trailing 12-month yield on cost is ${percent(total.cost, 2)}. ${rows[0].p.ticker} has the ${spec.sort === 'low' ? 'lowest' : 'highest'} yield, at ${percent(rows[0].y.cost, 2)}.`,
+      replies: [{ label: 'Dividends received', to: dataView('dividends', { currency: spec.currency }) }, { label: 'Upcoming dividends', to: dataView('dividends', { state: 'due', groupBy: 'each', currency: spec.currency }) }],
     };
   }
 
   const inState = (d: Dividend) => spec.state === 'all' || (spec.state === 'received' ? d.state === 'Received' : d.state !== 'Received');
   const list = snap.dividends.filter((d) => inState(d) && (!spec.year || paidOn(d).startsWith(String(spec.year))) && (!spec.ticker || d.ticker === spec.ticker));
-  const title = { received: 'Dividends received', due: 'Dividends coming next', all: 'All dividends' }[spec.state] + suffix;
+  const title = { received: 'Dividends received', due: 'Upcoming dividends', all: 'All dividends' }[spec.state] + suffix;
   const due = snap.dividends.filter((d) => d.state !== 'Received'), next = nextDividend(snap);
   const base = dataView('dividends', { currency: spec.currency, ticker: spec.ticker });
   const replies: Reply[] = [
-    ...(spec.state !== 'due' ? [{ label: 'What is coming next', to: { ...base, state: 'due' as const, groupBy: 'each', show: 'table' as const, sort: 'time' as const } }] : [{ label: 'What I have received', to: base }]),
+    ...(spec.state !== 'due' ? [{ label: 'Upcoming dividends', to: { ...base, state: 'due' as const, groupBy: 'each', show: 'table' as const, sort: 'time' as const } }] : [{ label: 'Dividends received', to: base }]),
     { label: 'Yield by stock', to: dataView('dividends', { measure: 'yield', currency: spec.currency }) },
     ...(spec.groupBy !== 'quarter' && spec.state !== 'due' ? [{ label: 'By quarter', to: { ...base, groupBy: 'quarter', sort: 'time' as const } }] : []),
   ];
-  if (!list.length) return nothing(title, '', `There are no dividends to show${spec.ticker ? ` for ${spec.ticker}` : ''}${spec.year ? ` in ${spec.year}` : ''}.`, replies);
+  if (!list.length) return nothing(title, '', `No dividends to display${spec.ticker ? ` for ${spec.ticker}` : ''}${spec.year ? ` in ${spec.year}` : ''}.`, replies);
   const total = sum(list, (d) => d.amount), thisYear = snap.today.slice(0, 4), lastYear = String(+thisYear - 1);
   const received = snap.dividends.filter((d) => d.state === 'Received' && (!spec.ticker || d.ticker === spec.ticker));
   const inYear = (y: string) => sum(received.filter((d) => paidOn(d).startsWith(y)), (d) => d.amount);
   const kpis: Kpi[] = spec.state === 'due'
     ? [{ label: 'Expected', value: money(c.of(total), c.currency, 2) }, ...(next && !spec.ticker ? [{ label: 'Next ex-dividend date', value: `${day(next.ex_date).slice(0, -5)}, ${next.ticker}` }] : [])]
-    : [{ label: spec.year ? `In ${spec.year}` : 'In total', value: money(c.of(total), c.currency) }, ...(spec.year ? [] : [{ label: `So far in ${thisYear}`, value: money(c.of(inYear(thisYear)), c.currency) }, { label: `In ${lastYear}`, value: money(c.of(inYear(lastYear)), c.currency) }])];
-  const comingSay = `${plural(due.length, 'payment')} worth ${money(c.of(sum(due, (d) => d.amount)), c.currency)} ${due.length === 1 ? 'is' : 'are'} on the way.${next ? ` The next ex-dividend date is ${day(next.ex_date)}, for ${next.ticker}.` : ''}`;
+    : [{ label: spec.state === 'all' ? (spec.year ? `Total, ${spec.year}` : 'Total') : spec.year ? `Received in ${spec.year}` : 'Total received', value: money(c.of(total), c.currency) }, ...(spec.year ? [] : [{ label: `${thisYear} to date`, value: money(c.of(inYear(thisYear)), c.currency) }, { label: lastYear, value: money(c.of(inYear(lastYear)), c.currency) }])];
+  const comingSay = `${plural(due.length, 'payment')} totalling ${money(c.of(sum(due, (d) => d.amount)), c.currency)} ${due.length === 1 ? 'is' : 'are'} scheduled.${next ? ` The next ex-dividend date is ${day(next.ex_date)}, for ${next.ticker}.` : ''}`;
 
   if (spec.groupBy === 'each') {
     const byDate = [...list].sort((a, b) => (spec.state === 'due' ? 1 : -1) * paidOn(a).localeCompare(paidOn(b)));
@@ -262,7 +263,7 @@ function dividends(spec: DataView, snap: Snapshot): Display {
       title, sub: `All payments, ${c.label}`, kpis, groups: spec.state === 'due' ? undefined : groupsFor(spec),
       columns: ['Stock', 'Ex-dividend date', 'Payment date', 'Per share', 'Shares', 'Amount', 'Status'],
       rows: rows.map((d) => ({ head: d.ticker, ticker: d.ticker, cells: [{ text: day(d.ex_date) }, { text: day(d.pay_date) }, { text: plain(c.of(d.per_share), 2) }, { text: quantity(d.shares) }, { text: plain(c.of(d.amount), 2) }, { text: d.state }] })),
-      say: spec.state === 'due' && !spec.ticker ? comingSay : `${plural(list.length, 'payment')}, ${money(c.of(total), c.currency)} in total.`, replies,
+      say: spec.state === 'due' && !spec.ticker ? comingSay : `${plural(list.length, 'payment')} totalling ${money(c.of(total), c.currency)}.`, replies,
     };
   }
   const period = isPeriod(spec.groupBy) ? spec.groupBy : null;
@@ -277,16 +278,16 @@ function dividends(spec: DataView, snap: Snapshot): Display {
     columns: [GROUP_LABEL[spec.groupBy], 'Payments', 'Amount'],
     rows: sorted.map((g) => ({ head: g.label, ticker: period ? undefined : g.label, cells: [{ text: String(g.n) }, { text: plain(c.of(g.amount), 2) }] })),
     say: spec.year || spec.state !== 'received'
-      ? `${plural(list.length, 'payment')}, ${money(c.of(total), c.currency)} in total. ${best.label} was the largest.`
-      : `You have received ${money(c.of(inYear(thisYear)), c.currency)}${spec.ticker ? ` from ${spec.ticker}` : ''} so far in ${thisYear}, against ${money(c.of(inYear(lastYear)), c.currency)} in ${lastYear}.${period ? '' : ` ${best.label} has paid the most in total.`}`,
-    ask: spec.state === 'received' && period ? 'Would you like to look at what is coming next, or at yield?' : undefined, replies,
+      ? `${plural(list.length, 'payment')} totalling ${money(c.of(total), c.currency)}. ${best.label} was the largest.`
+      : `Dividends received${spec.ticker ? ` from ${spec.ticker}` : ''} in ${thisYear} to date: ${money(c.of(inYear(thisYear)), c.currency)}, compared with ${money(c.of(inYear(lastYear)), c.currency)} in ${lastYear}.${period ? '' : ` ${best.label} is the largest contributor overall.`}`,
+    replies,
   };
 }
 
 /* ---------- Funding (always in Australian dollars) ---------- */
 function funding(spec: DataView, snap: Snapshot): Display {
   const list = snap.funding.filter((m) => !spec.year || m.move_date.startsWith(String(spec.year)));
-  if (!list.length) return nothing('Money in and out', '', `There are no deposits or withdrawals${spec.year ? ` in ${spec.year}` : ''}.`, [{ label: 'All years', to: dataView('funding') }]);
+  if (!list.length) return nothing('Deposits and withdrawals', '', `No deposits or withdrawals to display${spec.year ? ` in ${spec.year}` : ''}.`, [{ label: 'All years', to: dataView('funding') }]);
   const flows = (l: Movement[]) => {
     const ins = l.filter((m) => m.direction === 'Deposit'), outs = l.filter((m) => m.direction === 'Withdrawal'), swapped = ins.filter((m) => m.was_exchanged);
     return {
@@ -296,21 +297,21 @@ function funding(spec: DataView, snap: Snapshot): Display {
   };
   const all = flows(list), when = span(list.map((m) => m.move_date), spec.year);
   const kpis: Kpi[] = [
-    { label: 'Deposited', value: money(all.in, 'AUD') }, { label: 'Withdrawn', value: money(all.out, 'AUD') }, { label: 'Net funded', value: money(all.net, 'AUD') },
-    { label: 'Net exchanged to USD', value: money(all.usd, 'USD') },
+    { label: 'Deposits', value: money(all.in, 'AUD') }, { label: 'Withdrawals', value: money(all.out, 'AUD') }, { label: 'Net funding', value: money(all.net, 'AUD') },
+    { label: 'Net converted to USD', value: money(all.usd, 'USD') },
   ];
   const replies: Reply[] = [
-    spec.measure === 'rate' ? { label: 'Back to amounts', to: withPart(spec, { measure: 'flows' }) } : { label: 'The exchange rates I got', to: withPart(spec, { measure: 'rate', groupBy: 'quarter' }) },
+    spec.measure === 'rate' ? { label: 'Deposits and withdrawals', to: withPart(spec, { measure: 'flows' }) } : { label: 'Achieved AUD/USD rate', to: withPart(spec, { measure: 'rate', groupBy: 'quarter' }) },
     ...(spec.groupBy !== 'year' && !spec.year ? [{ label: 'By year', to: withPart(spec, { groupBy: 'year' }) }] : []),
-    { label: 'What it is worth now', to: dataView('holdings', { currency: 'AUD' }) },
+    { label: 'Current portfolio value', to: dataView('holdings', { currency: 'AUD' }) },
   ];
   if (spec.groupBy === 'each') {
     const rows = order(list, (m) => m.aud_amount, spec);
     return {
-      title: 'Deposits and withdrawals', sub: `${when}, Australian dollars, with the US dollars exchanged`, kpis, groups: groupsFor(spec),
+      title: 'Deposits and withdrawals', sub: `${when}, Australian dollars, with US dollars converted`, kpis, groups: groupsFor(spec),
       columns: ['Date', 'Type', 'AUD', 'USD', 'Rate'],
-      rows: rows.map((m) => ({ head: day(m.move_date), cells: [{ text: m.direction }, { text: signed(m.aud_signed, 2), tone: tone(m.aud_signed) }, { text: m.usd_signed == null ? 'Not exchanged' : signed(m.usd_signed, 2) }, { text: m.usd_per_aud ? m.usd_per_aud.toFixed(4) : '–' }] })),
-      say: `${plural(list.length, 'movement')}, leaving ${money(all.net, 'AUD')} of your own money in.`, replies,
+      rows: rows.map((m) => ({ head: day(m.move_date), cells: [{ text: m.direction }, { text: signed(m.aud_signed, 2), tone: tone(m.aud_signed) }, { text: m.usd_signed == null ? 'Not converted' : signed(m.usd_signed, 2) }, { text: m.usd_per_aud ? m.usd_per_aud.toFixed(4) : '–' }] })),
+      say: `${plural(list.length, 'movement')}, with net funding of ${money(all.net, 'AUD')}.`, replies,
     };
   }
   const groups = byPeriod(list, (m) => m.move_date, spec.groupBy as Period).map(([label, l]) => ({ label, ...flows(l) }));
@@ -318,18 +319,18 @@ function funding(spec: DataView, snap: Snapshot): Display {
   const rates = sorted.filter((g) => g.rate != null) as ((typeof sorted)[number] & { rate: number })[];
   const isRate = spec.measure === 'rate' && rates.length > 0, best = [...rates].sort((a, b) => b.rate - a.rate)[0];
   return {
-    title: isRate ? 'The exchange rate on your deposits' : spec.measure === 'net' ? 'Net money added' : 'Money in and out',
-    sub: isRate ? `US dollars received for each Australian dollar, by ${spec.groupBy}, ${when}` : `By ${spec.groupBy}, ${when}, Australian dollars`,
-    kpis: isRate && all.rate ? [{ label: 'Average, by amount', value: all.rate.toFixed(4) }, { label: 'Best', value: best.rate.toFixed(4) }, { label: 'Latest', value: rates[rates.length - 1].rate.toFixed(4) }] : kpis,
+    title: isRate ? 'Achieved AUD/USD rate' : spec.measure === 'net' ? 'Net funding' : 'Deposits and withdrawals',
+    sub: isRate ? `US dollars received per Australian dollar, by ${spec.groupBy}, ${when}` : `By ${spec.groupBy}, ${when}, Australian dollars`,
+    kpis: isRate && all.rate ? [{ label: 'Weighted average', value: all.rate.toFixed(4) }, { label: 'Best rate', value: best.rate.toFixed(4) }, { label: 'Latest rate', value: rates[rates.length - 1].rate.toFixed(4) }] : kpis,
     groups: groupsFor(spec).filter((g) => !(isRate && g.value === 'each')),
     chart: isRate
       ? { kind: 'line', name: 'Rate', tick: (x) => x.toFixed(2), items: rates.map((g) => ({ label: g.label, value: g.rate, text: g.rate.toFixed(4) })) }
       : { kind: 'col', signed: spec.measure === 'net', items: sorted.map((g) => (spec.measure === 'net' ? { label: g.label, value: g.net, text: signed(g.net), short: short(g.net) } : { label: g.label, value: g.in, text: plain(g.in), short: short(g.in), below: g.out, belowText: g.out ? plain(g.out) : '' })) },
-    columns: [GROUP_LABEL[spec.groupBy], 'Deposited', 'Withdrawn', 'Net', 'Net in USD', 'Deposit rate'],
+    columns: [GROUP_LABEL[spec.groupBy], 'Deposits', 'Withdrawals', 'Net funding', 'Net converted to USD', 'Achieved rate'],
     rows: sorted.map((g) => ({ head: g.label, cells: [{ text: plain(g.in) }, { text: g.out ? plain(g.out) : '–' }, { text: signed(g.net), tone: tone(g.net) }, { text: signed(g.usd) }, { text: g.rate ? g.rate.toFixed(4) : '–' }] })),
-    note: spec.measure === 'rate' && !isRate ? 'No deposits were exchanged in this period, so there is no rate to show.' : undefined,
-    say: isRate ? `Your average rate is ${all.rate?.toFixed(4) ?? 'not known'}. The best ${spec.groupBy} was ${best?.label ?? '–'}.` : `You have put in ${money(all.in, 'AUD')} and taken out ${money(all.out, 'AUD')}${spec.year ? ` in ${spec.year}` : ''}, so ${money(Math.abs(all.net), 'AUD')} ${all.net < 0 ? 'more came out than went in' : 'of your own money is in'}.`,
-    ask: isRate ? undefined : 'Would you like to see the exchange rates you got?', replies,
+    note: spec.measure === 'rate' && !isRate ? 'No deposits were converted in this period, so no rate is available.' : undefined,
+    say: isRate ? `Weighted average rate is ${all.rate?.toFixed(4) ?? 'not available'}. The most favourable ${spec.groupBy} was ${best?.label ?? '–'}.` : `Deposits of ${money(all.in, 'AUD')} less withdrawals of ${money(all.out, 'AUD')}${spec.year ? ` in ${spec.year}` : ''} give net funding of ${money(all.net, 'AUD')}.`,
+    replies,
   };
 }
 
@@ -340,23 +341,24 @@ function stock(spec: StockView, snap: Snapshot): Display {
   const got = tally(closed), paid = sum(divs.filter((d) => d.state === 'Received'), (d) => d.amount), next = nextDividend(snap, t), plan = snap.plans.find((x) => x.ticker === t);
   const name = shortName(p?.name ?? divs[0]?.name ?? t);
   const rows: [string, string, Tone?][] = [
-    ...(p ? [['Position', `${quantity(p.shares)} shares at ${plain(c.of(p.avg_cost), 2)}, now ${plain(c.of(p.price), 2)}`], ['Change since purchase', signedPercent(p.gain_pct), tone(p.gain)], ['Held since', `${day(p.opened_date)}, ${held(p.days_held)}`], ['Asset type', p.asset_type], ['Strategy', p.strategy]] as [string, string, Tone?][] : []),
-    ['Closed trades', closed.length ? `${got.n}, won ${got.won}` : 'None'],
-    ...(closed.length ? [['Profit on closed trades, before fees', signed(c.of(got.profit)), tone(got.profit)] as [string, string, Tone]] : []),
+    ...(p ? [['Position', `${quantity(p.shares)} shares, average cost ${plain(c.of(p.avg_cost), 2)}, price ${plain(c.of(p.price), 2)}`], ['Return since purchase', signedPercent(p.gain_pct), tone(p.gain)], ['Opened', `${day(p.opened_date)} (${held(p.days_held)})`], ['Asset type', p.asset_type], ['Strategy', p.strategy]] as [string, string, Tone?][] : []),
+    ['Closed trades', closed.length ? `${got.n}, of which ${got.won} profitable` : 'None'],
+    ...(closed.length ? [['Realised P&L (gross)', signed(c.of(got.profit)), tone(got.profit)] as [string, string, Tone]] : []),
     ['Dividends received', paid ? plain(c.of(paid), 2) : 'None'],
     ...(next ? [['Next ex-dividend date', `${day(next.ex_date)}, ${plain(c.of(next.amount), 2)}`] as [string, string]] : []),
-    ...(plan ? [['Your plan', `${plan.action} at ${plain(c.of(plan.target_price), 2)}, ${percent(plan.distance_pct)} away`] as [string, string]] : []),
+    ...(plan ? [['Saved plan', `${plan.action} at ${plain(c.of(plan.target_price), 2)}, ${percent(plan.distance_pct)} from target`] as [string, string]] : []),
   ];
   return {
-    title: name, sub: `${t}, everything in one place, ${c.label}`,
-    kpis: p ? [{ label: 'Value', value: money(c.of(p.value), c.currency) }, { label: 'Unrealised gain', value: signedMoney(c.of(p.gain), c.currency), tone: tone(p.gain) }, { label: 'Share of portfolio', value: percent(p.weight_pct) }]
-      : [{ label: 'Profit before fees', value: signedMoney(c.of(got.profit), c.currency), tone: tone(got.profit) }, { label: 'Trades closed', value: String(got.n) }],
+    title: name, sub: `${t}, ${p ? 'position summary' : 'trading history'}, ${c.label}`,
+    kpis: p ? [{ label: 'Value', value: money(c.of(p.value), c.currency) }, { label: 'Unrealised P&L', value: signedMoney(c.of(p.gain), c.currency), tone: tone(p.gain) }, { label: 'Portfolio weight', value: percent(p.weight_pct) }]
+      : [{ label: 'Realised P&L (gross)', value: signedMoney(c.of(got.profit), c.currency), tone: tone(got.profit) }, { label: 'Closed trades', value: String(got.n) }],
     columns: ['Item', 'Detail'], rows: rows.map(([head, text, tn]) => ({ head, cells: [{ text, tone: tn }] })),
-    say: p ? `${name} is ${p.gain < 0 ? 'down' : 'up'} ${percent(Math.abs(p.gain_pct))} on what you paid and makes up ${percent(p.weight_pct)} of your portfolio.` : `You no longer hold ${t}. Its closed trades ${got.profit < 0 ? 'lost' : 'made'} ${money(Math.abs(c.of(got.profit)), c.currency)} before fees.`,
+    say: p ? `${name} has returned ${signedPercent(p.gain_pct)} since purchase and represents ${percent(p.weight_pct)} of the portfolio.`
+      : `${t} is no longer held.${closed.length ? ` Closed trades produced a gross realised ${got.profit < 0 ? 'loss' : 'profit'} of ${money(Math.abs(c.of(got.profit)), c.currency)}.` : ''}`,
     replies: [
       ...(p ? [{ label: `Add to ${t}`, to: planView({ action: 'add', ticker: t }) }, { label: `Reduce ${t}`, to: planView({ action: 'reduce', ticker: t }) }] : []),
-      ...(closed.length ? [{ label: 'Its closed trades', to: dataView('trades', { ticker: t, groupBy: 'each', currency: spec.currency }) }] : []),
-      ...(divs.length ? [{ label: 'Its dividends', to: dataView('dividends', { ticker: t, groupBy: 'quarter', currency: spec.currency }) }] : []),
+      ...(closed.length ? [{ label: `${t} closed trades`, to: dataView('trades', { ticker: t, groupBy: 'each', currency: spec.currency }) }] : []),
+      ...(divs.length ? [{ label: `${t} dividends`, to: dataView('dividends', { ticker: t, groupBy: 'quarter', currency: spec.currency }) }] : []),
     ],
   };
 }
@@ -368,14 +370,15 @@ function cover(spec: CoverView, snap: Snapshot): Display {
   const losses = groupBy(snap.trades.filter((t) => t.sold_year === spec.year && t.profit < 0), (t) => t.ticker).map(([label, l]) => ({ label, value: sum(l, (t) => t.profit) })).sort((a, b) => a.value - b.value);
   const lost = -sum(losses, (l) => l.value), left = got - lost, shown = losses.slice(0, 11);
   return {
-    title: `Did dividends cover your losses in ${y}?`, sub: `Dividends received against losing trades, ${c.label}, before fees`,
-    kpis: [{ label: 'Dividends', value: money(c.of(got), c.currency) }, { label: 'Losses', value: money(c.of(lost), c.currency) }, { label: left < 0 ? 'Shortfall' : 'Left over', value: money(Math.abs(c.of(left)), c.currency), tone: tone(left) }],
+    title: `Dividends versus realised losses, ${y}`, sub: `Dividends received and loss-making trades, ${c.label}, before fees`,
+    kpis: [{ label: 'Dividends', value: money(c.of(got), c.currency) }, { label: 'Realised losses', value: money(c.of(lost), c.currency) }, { label: left < 0 ? 'Shortfall' : 'Surplus', value: money(Math.abs(c.of(left)), c.currency), tone: tone(left) }],
     chart: { kind: 'bar', signed: true, items: [{ label: 'Dividends', value: got, text: signed(c.of(got)) }, ...shown.map((l) => ({ label: l.label, ticker: l.label, value: l.value, text: signed(c.of(l.value)) }))] },
-    note: losses.length > shown.length ? `Showing the ${shown.length} largest losses of ${losses.length}. The table has them all.` : undefined,
+    note: losses.length > shown.length ? `Showing the ${shown.length} largest losses of ${losses.length}. The table view lists all.` : undefined,
     columns: ['Item', 'Amount'],
     rows: [{ head: 'Dividends received', cells: [{ text: signed(c.of(got), 2), tone: tone(got) }] }, ...losses.map((l) => ({ head: l.label, ticker: l.label, cells: [{ text: signed(c.of(l.value), 2), tone: 'loss' as Tone }] }))],
-    say: `${lost === 0 ? `You had no losing trades in ${y}.` : left >= 0 ? 'Yes.' : 'No.'} Dividends came to ${money(c.of(got), c.currency)} and losing trades to ${money(c.of(lost), c.currency)}. Winning trades are not counted here.`,
-    replies: [{ label: `All ${y} trades`, to: dataView('trades', { year: spec.year, currency: spec.currency }) }, { label: 'The dividends', to: dataView('dividends', { currency: spec.currency }) }, { label: `Same for ${spec.year - 1}`, to: { ...spec, year: spec.year - 1 } }],
+    say: lost === 0 ? `There were no realised losses in ${y}. Dividends received totalled ${money(c.of(got), c.currency)}.`
+      : `Dividends of ${money(c.of(got), c.currency)} ${left >= 0 ? 'covered' : 'did not cover'} realised losses of ${money(c.of(lost), c.currency)}. Profitable trades are excluded.`,
+    replies: [{ label: `Closed trades, ${y}`, to: dataView('trades', { year: spec.year, currency: spec.currency }) }, { label: 'Dividends received', to: dataView('dividends', { currency: spec.currency }) }, { label: `View ${spec.year - 1}`, to: { ...spec, year: spec.year - 1 } }],
   };
 }
 
@@ -385,8 +388,17 @@ export function evaluate(spec: Exclude<Spec, { kind: 'plan' }>, snap: Snapshot):
   return { holdings, trades, dividends, funding }[spec.source](spec, snap);
 }
 
+/** The name of a saved view. It is worked out each time, so a change of wording reaches views saved earlier. */
+export function viewLabel(spec: Exclude<Spec, { kind: 'plan' }>, snap: Snapshot): string {
+  const view = evaluate(spec, snap), data = spec.kind === 'view' ? spec : null;
+  return [
+    view.title, data && data.groupBy !== 'each' && !/ by /.test(view.title) ? `by ${GROUP_LABEL[data.groupBy].toLowerCase()}` : '', data?.year ? String(data.year) : '',
+    spec.currency === 'AUD' && data?.source !== 'funding' ? 'in AUD' : '', view.chart && spec.kind !== 'stock' && spec.show === 'table' ? 'as a table' : '',
+  ].filter(Boolean).join(', ');
+}
+
 export type Topic = 'pf' | 'ca' | 'dv' | 'op' | 'cl' | 'plan' | 'x';
-export const TOPICS: Record<Topic, string> = { pf: 'Portfolio overview', ca: 'Cash movement', dv: 'Dividends', op: 'Open positions', cl: 'Closed trades', plan: 'Plan', x: 'Your question' };
+export const TOPICS: Record<Topic, string> = { pf: 'Portfolio overview', ca: 'Cash movement', dv: 'Dividends', op: 'Open positions', cl: 'Closed trades', plan: 'Trade planner', x: 'Analysis' };
 export function topicOf(spec: Spec): Topic {
   if (spec.kind === 'plan') return 'plan';
   if (spec.kind === 'cover') return 'x';

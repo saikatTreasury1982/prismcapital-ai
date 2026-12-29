@@ -46,26 +46,26 @@ export function PlanForm({ plan, snap }: { plan: PlanView; snap: Snapshot }) {
   const [stop, setStop] = useState(Math.round((plan.price ?? 100) * 0.9));
   const [goal, setGoal] = useState(Math.round((plan.price ?? 100) * 1.25));
   const aud = converter(snap, 'AUD');
-  const inAud = (usd: number) => (aud.currency === 'AUD' ? `About ${money(aud.of(usd), 'AUD')}` : '');
-  const amountField: Field = { label: 'Amount to invest', value: amount, min: 100, max: Math.max(20_000, Math.ceil(amount / 1000) * 1000), step: 100, text: money(amount, 'USD'), hint: inAud(amount), set: setAmount };
+  const inAud = (usd: number) => (aud.currency === 'AUD' ? `Approx. ${money(aud.of(usd), 'AUD')}` : '');
+  const amountField: Field = { label: 'Investment amount', value: amount, min: 100, max: Math.max(20_000, Math.ceil(amount / 1000) * 1000), step: 100, text: money(amount, 'USD'), hint: inAud(amount), set: setAmount };
 
   if (plan.action === 'new') {
     const r = planNew(price, stop, goal, amount), top = Math.max(300, Math.ceil(Math.max(price, goal) * 1.5));
     return (
       <div className="form">
         <div>
-          <TextInput label="Ticker" placeholder="For example, ADBE" maxLength={8} value={name} onChange={(e) => setName(e.currentTarget.value.toUpperCase())} />
-          <Control label="Entry price" value={price} min={1} max={top} step={0.5} text={plain(price, 2)} hint="What you would pay" set={setPrice} />
-          <Control label="Stop price" value={stop} min={1} max={top} step={0.5} text={plain(stop, 2)} hint="Where you would sell to limit a loss" set={setStop} />
-          <Control label="Target price" value={goal} min={1} max={top} step={0.5} text={plain(goal, 2)} hint="Where you would take the profit" set={setGoal} />
+          <TextInput label="Ticker" placeholder="e.g. ADBE" maxLength={8} value={name} onChange={(e) => setName(e.currentTarget.value.toUpperCase())} />
+          <Control label="Entry price" value={price} min={1} max={top} step={0.5} text={plain(price, 2)} hint="Planned purchase price" set={setPrice} />
+          <Control label="Stop price" value={stop} min={1} max={top} step={0.5} text={plain(stop, 2)} hint="Exit price to limit a loss" set={setStop} />
+          <Control label="Target price" value={goal} min={1} max={top} step={0.5} text={plain(goal, 2)} hint="Exit price to realise the profit" set={setGoal} />
           <Control {...amountField} hint={`${quantity(r.shares)} shares. ${inAud(amount)}`} />
         </div>
         <div>
-          <Figures items={[{ label: 'Reward for each $1 of risk', value: r.problem ? '–' : plain(r.ratio, 2), tone: r.problem ? '' : r.ratio >= 2 ? 'gain' : r.ratio < 1 ? 'loss' : '' }]} />
+          <Figures items={[{ label: 'Reward-to-risk ratio', value: r.problem ? '–' : `${r.ratio.toFixed(2)} : 1`, tone: r.problem ? '' : r.ratio >= 2 ? 'gain' : r.ratio < 1 ? 'loss' : '' }]} />
           {r.problem ? <p className="warn">{r.problem}</p> : (
             <>
-              <Effects heads={['Outcome', 'Per share', 'In total']} rows={[['If it reaches the target', signed(r.reward, 2), signed(r.reward * r.shares)], ['If it falls to the stop', signed(-r.risk, 2), signed(-r.risk * r.shares)]]} />
-              {r.ratio < 1 && <p className="warn">You would be risking more than you stand to gain.</p>}
+              <Effects heads={['Outcome', 'Per share', 'Total']} rows={[['Target reached', signed(r.reward, 2), signed(r.reward * r.shares)], ['Stop triggered', signed(-r.risk, 2), signed(-r.risk * r.shares)]]} />
+              {r.ratio < 1 && <p className="warn">Potential loss exceeds potential gain.</p>}
             </>
           )}
         </div>
@@ -80,13 +80,13 @@ export function PlanForm({ plan, snap }: { plan: PlanView; snap: Snapshot }) {
       <div className="form">
         <div>
           <Control {...amountField} />
-          <Control label="Buy price" value={price} {...priceRange(held.price, plan.price ?? held.price)} text={plain(price, 2)} hint={away(price, held.price)} set={setPrice} />
+          <Control label="Purchase price" value={price} {...priceRange(held.price, plan.price ?? held.price)} text={plain(price, 2)} hint={away(price, held.price)} set={setPrice} />
         </div>
         <div>
           <Figures items={[{ label: 'Shares to buy', value: quantity(r.bought) }, { label: 'New average cost', value: plain(r.average, 2) }]} />
-          <Effects heads={['Effect', 'Now', 'After']} rows={[
-            ['Shares held', quantity(held.shares), quantity(r.shares)], ['Average cost', plain(held.avg_cost, 2), plain(r.average, 2)], ['Share of portfolio', percent(held.weight_pct), percent(r.weight)],
-            ...(r.payment ? [['Each dividend payment', plain(r.payment * held.shares, 2), plain(r.payment * r.shares, 2)] as [string, string, string]] : []),
+          <Effects heads={['Effect', 'Current', 'Projected']} rows={[
+            ['Shares held', quantity(held.shares), quantity(r.shares)], ['Average cost', plain(held.avg_cost, 2), plain(r.average, 2)], ['Portfolio weight', percent(held.weight_pct), percent(r.weight)],
+            ...(r.payment ? [['Dividend per payment', plain(r.payment * held.shares, 2), plain(r.payment * r.shares, 2)] as [string, string, string]] : []),
           ]} />
         </div>
       </div>
@@ -97,16 +97,16 @@ export function PlanForm({ plan, snap }: { plan: PlanView; snap: Snapshot }) {
   return (
     <div className="form">
       <div>
-        <Control label="Portion to sell" value={part} min={1} max={100} step={1} text={`${part}%`} hint={`${quantity(r.sold)} of ${quantity(held.shares)} shares`} set={setPart} />
+        <Control label="Percentage to sell" value={part} min={1} max={100} step={1} text={`${part}%`} hint={`${quantity(r.sold)} of ${quantity(held.shares)} shares`} set={setPart} />
         <Control label="Sale price" value={price} {...priceRange(held.price, plan.price ?? held.price)} text={plain(price, 2)} hint={away(price, held.price)} set={setPrice} />
-        <Select label="Put the proceeds into" value={into} onChange={(v) => v && setInto(v)} data={[...snap.positions.filter((p) => p.ticker !== held.ticker).map((p) => ({ value: p.ticker, label: `${shortName(p.name)} (${p.ticker}) at ${plain(p.price, 2)}` })), { value: 'CASH', label: 'Keep it as cash' }]} />
+        <Select label="Reinvest proceeds in" value={into} onChange={(v) => v && setInto(v)} data={[...snap.positions.filter((p) => p.ticker !== held.ticker).map((p) => ({ value: p.ticker, label: `${shortName(p.name)} (${p.ticker}) at ${plain(p.price, 2)}` })), { value: 'CASH', label: 'Hold as cash' }]} />
       </div>
       <div>
-        <Figures items={[{ label: 'Cash released', value: money(r.cash, 'USD') }, { label: r.profit < 0 ? 'Loss taken' : 'Profit taken', value: signedMoney(r.profit, 'USD'), tone: r.profit < 0 ? 'loss' : 'gain' }]} />
-        <Effects heads={['Effect', 'Now', 'After']} rows={[
-          [`${held.ticker} shares`, quantity(held.shares), quantity(r.left)], [`${held.ticker} share of portfolio`, percent(held.weight_pct), percent(r.weight)],
-          ...(r.payment ? [[`Each ${held.ticker} dividend`, plain(r.payment * held.shares, 2), plain(r.payment * r.left, 2)] as [string, string, string]] : []),
-          ...(t ? ([[`${t.position.ticker} shares`, quantity(t.position.shares), quantity(t.shares)], [`${t.position.ticker} average cost`, plain(t.position.avg_cost, 2), plain(t.average, 2)], [`${t.position.ticker} share of portfolio`, percent(t.position.weight_pct), percent(t.weight)], ...(t.payment ? [[`Each ${t.position.ticker} dividend`, plain(t.payment * t.position.shares, 2), plain(t.payment * t.shares, 2)]] : [])] as [string, string, string][]) : []),
+        <Figures items={[{ label: 'Sale proceeds', value: money(r.cash, 'USD') }, { label: r.profit < 0 ? 'Realised loss' : 'Realised profit', value: signedMoney(r.profit, 'USD'), tone: r.profit < 0 ? 'loss' : 'gain' }]} />
+        <Effects heads={['Effect', 'Current', 'Projected']} rows={[
+          [`${held.ticker} shares`, quantity(held.shares), quantity(r.left)], [`${held.ticker} portfolio weight`, percent(held.weight_pct), percent(r.weight)],
+          ...(r.payment ? [[`${held.ticker} dividend per payment`, plain(r.payment * held.shares, 2), plain(r.payment * r.left, 2)] as [string, string, string]] : []),
+          ...(t ? ([[`${t.position.ticker} shares`, quantity(t.position.shares), quantity(t.shares)], [`${t.position.ticker} average cost`, plain(t.position.avg_cost, 2), plain(t.average, 2)], [`${t.position.ticker} portfolio weight`, percent(t.position.weight_pct), percent(t.weight)], ...(t.payment ? [[`${t.position.ticker} dividend per payment`, plain(t.payment * t.position.shares, 2), plain(t.payment * t.shares, 2)]] : [])] as [string, string, string][]) : []),
         ]} />
       </div>
     </div>

@@ -45,8 +45,8 @@ function Columns({ chart }: { chart: Extract<Chart, { kind: 'col' }> }) {
     <div>
       <div className="readout" aria-hidden="true">
         <strong>{at.label}</strong>
-        <span>{flows && <i style={{ background: MAIN }} />}{flows ? 'In ' : ''}<strong>{at.text}</strong></span>
-        {flows && <span><i style={{ background: LOSS }} />Out <strong>{at.belowText || '$0'}</strong></span>}
+        <span>{flows && <i style={{ background: MAIN }} />}{flows ? 'Deposits ' : ''}<strong>{at.text}</strong></span>
+        {flows && <span><i style={{ background: LOSS }} />Withdrawals <strong>{at.belowText || '$0'}</strong></span>}
       </div>
       <div className={`cols${many ? ' many' : ''}`} onMouseLeave={() => setHover(null)}>
         {items.map((item, i) => {
