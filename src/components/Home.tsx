@@ -52,7 +52,7 @@ export function Home({ snap, saved, onOpen, onAsk, onIdea, onSaved, onForget }: 
 
   return (
     <main className="stack" style={{ gap: 28 }}>
-      <h1 style={{ fontSize: 32, lineHeight: 1.2, marginTop: 12 }}>Investment summary</h1>
+      <h1 className="home-title">Investment summary</h1>
       <div className="tiles">
         {tiles.map((t) => (
           <button type="button" key={t.id} className="tile" onClick={() => onOpen(t.id)}>

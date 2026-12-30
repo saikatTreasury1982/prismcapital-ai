@@ -25,7 +25,7 @@
 .tile-name { font-weight: 600; color: var(--tw-primary-light-text); }
 .tile-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
 .tile-big { font-size: 26px; line-height: 1.1; font-weight: 600; white-space: nowrap; }
-.mini { display: flex; align-items: flex-end; gap: 3px; height: 38px; width: 124px; flex: none; }
+.mini { display: flex; align-items: flex-end; gap: 3px; height: 38px; flex: 0 1 124px; min-width: 0; }
 .mini span { border-radius: 2px; }
 
 .ask { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 18px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--tw-primary) 25%, transparent); background: var(--tw-glass-gloss), var(--tw-glass-panel); box-shadow: var(--tw-glass-lift), var(--tw-glass-rim); }
@@ -97,7 +97,8 @@
 .table.detail :is(th, td) { white-space: normal; }
 
 .form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; }
-.form > div { display: flex; flex-direction: column; gap: 22px; }
+.form > div { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.form .table th:first-child { white-space: normal; }
 .field-row { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-weight: 500; }
 .warn { color: var(--tw-warning); font-weight: 500; }
 .narrow { display: none; }
@@ -122,9 +123,8 @@
   .kpis b { font-size: 22px; }
   .wide { display: none; }
   .narrow { display: inline; }
-  .form .table th:first-child { white-space: normal; }
 }
-@container (max-width: 520px) { .tiles { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
+@container (max-width: 620px) { .tiles { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
 
 /* Page buttons: flat, with the current page tinted like the Ask button */
 .pager { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
@@ -150,3 +150,27 @@ html { scroll-padding-top: 76px; } /* anything scrolled into view stops below th
 .page .mantine-SegmentedControl-indicator { display: none; }
 .page .mantine-SegmentedControl-label { border: 0.5px solid transparent; border-radius: var(--tw-radius-control); }
 .page .mantine-SegmentedControl-label[data-active] { border-color: color-mix(in srgb, var(--tw-primary) 42%, transparent); background: var(--tw-glass-gloss), color-mix(in srgb, var(--tw-primary) 24%, var(--tw-surface)); box-shadow: var(--tw-glass-lift); color: color-mix(in srgb, var(--tw-primary) var(--tw-glass-control-ink), var(--tw-text)); }
+
+
+/* Text sizes. Desktop sizes are set above; tablets take one step down and phones two. */
+.page .home-title { margin-top: 12px; font-size: 32px; line-height: 1.2; }
+@container (max-width: 1000px) {
+  .page .home-title { font-size: 26px; margin-top: 4px; }
+  .tile-big, .kpis b { font-size: 23px; }
+  .page h1 { font-size: 22px; }
+}
+@container (max-width: 620px) {
+  .page .home-title { font-size: 22px; margin-top: 6px; }
+  .page h1 { font-size: 19px; }
+  .page h2 { font-size: 15px; }
+  .page :is(p, table, .bars, .readout, .msgs, .field-row, .tile-name, .link) { font-size: 14px; }
+  .page :is(.small, .muted.small, .col-text, .col-label, .line-labels, .table thead th) { font-size: 12.5px; }
+  .page :is(.mantine-Button-root, .mantine-SegmentedControl-label) { font-size: 13px; }
+  .brand { gap: 10px; font-size: 15px; }
+  .brand svg { width: 24px; height: 24px; }
+  .tile { gap: 10px; padding: 15px 16px; }
+  .tile-big, .kpis b { font-size: 20px; }
+  .mini { height: 32px; flex-basis: 112px; }
+  .show { gap: 18px; }
+  .wrap { gap: 18px; }
+}
